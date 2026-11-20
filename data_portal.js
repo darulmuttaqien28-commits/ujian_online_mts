@@ -58,8 +58,8 @@ window.PORTAL_CONFIG = {
 
     // Informasi Repositori GitHub
     githubRepoInfo: {
-      owner: "mtsnurulyaqin",
-      repo: "portal-ujian-mtsny",
+      owner: "darulmuttaqien28-commits",
+      repo: "ujian_online_mts",
       branch: "main",
       backupFolder: "backup_ujian_2026"
     },
