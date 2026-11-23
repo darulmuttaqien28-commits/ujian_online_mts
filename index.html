@@ -2591,7 +2591,25 @@ function exportExcelKop(){
 }
 
 // Default saat halaman dibuka: Mode Siswa aktif
+
 switchMode("siswa");
+
+async function sinkronJadwalDariServer() {
+  if (!BANK_SOAL_URL) return;
+  try {
+    const res = await fetch(`${BANK_SOAL_URL}?action=getJadwal&_t=${Date.now()}`);
+    const data = await res.json();
+    if (data && data.jadwal && typeof data.jadwal === "object") {
+      saveAllJadwal(data.jadwal);
+      cekStatusJadwalDanPercobaan();
+      if (GURU_AKTIF && GURU[GURU_AKTIF] && GURU[GURU_AKTIF].isAdmin) {
+        renderDaftarJadwalGuru();
+      }
+    }
+  } catch (_) {}
+}
+
+sinkronJadwalDariServer();
 </script>
 </body>
 </html>
