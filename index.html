@@ -2038,14 +2038,27 @@ async function simpanJadwalUjian(){
   saveAllJadwal(all);
 
   if(BANK_SOAL_URL){
-    try{
-      await fetch(BANK_SOAL_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "simpanJadwalUjian",
-          jadwalAll: all
+  try{
+    const resp = await fetch(BANK_SOAL_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "simpanJadwalUjian",
+        jadwalAll: all
+      })
+    });
+    const resJson = await resp.json();
+    if(resJson.status !== "ok"){
+      infoEl.style.color = "#dc2626";
+      infoEl.innerText = "Gagal simpan ke server: " + JSON.stringify(resJson);
+      return;
+    }
+  }catch(err){
+    infoEl.style.color = "#dc2626";
+    infoEl.innerText = "Koneksi ke database gagal: " + err.message;
+    return;
+  }
+}
         })
       });
     }catch(_){}
