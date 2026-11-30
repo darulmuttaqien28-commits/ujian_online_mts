@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Portal Ujian Online & Generator MTs Nurul Yaqin (Cover Gandeng, Simulasi & Tri-Backup)</title>
 <!-- ==========================================================================
-     KODE SISTEM : SYS-MTsNY-2026-MOD03-CORE-V5
+     KODE SISTEM : SYS-MTsNY-2026-MOD03-CORE-V5.1
      NAMA FILE   : index.html
      PERAN       : APLIKASI UTAMA BER-COVER GANDENG + MODE SIMULASI 10 SOAL
      KETERGANTUNGAN: data_portal.js (MOD01) & backup_engine.js (MOD02)
@@ -409,9 +409,9 @@ table.rekap tr:nth-child(even){background:#f8fafc}
       <div id="siswaSetup">
         <div class="info">
           <b>Petunjuk &amp; Aturan Keamanan Ujian Online:</b><br>
-          1. Isi identitas diri (Nama Lengkap, Kelas, dan Nomor Ujian/NIS) dengan benar.<br>
-          2. Pilih <b>Mata Pelajaran</b> yang hendak dikerjakan.<br>
-          3. <b>Mode Simulasi &amp; Ujian Resmi:</b> Sebelum jadwal ujian resmi disusun oleh panitia, akses siswa dibatasi pada <b>Mode Simulasi (maksimal <span id="lblMaxSimulasi">10</span> soal acak)</b> untuk latihan. Setelah jadwal resmi diaktifkan, portal otomatis membuka paket soal penuh dengan pengawasan ketat (1x akses per NIS &amp; maksimal <span id="lblMaxTab">3</span>x peringatan pindah tab).
+1. Isi identitas diri (Nama Lengkap, Kelas, dan Nomor Ujian/NIS) dengan benar.<br>
+2. Pilih <b>Mata Pelajaran</b> yang hendak dikerjakan.<br>
+3. <b>Mode Simulasi &amp; Ujian Resmi:</b> Sebelum jadwal ujian resmi disusun oleh panitia, akses siswa dibatasi pada <b>Mode Simulasi (maksimal <span id="lblMaxSimulasi">10</span> soal acak)</b> untuk latihan. Setelah jadwal resmi diaktifkan, portal otomatis membuka paket soal penuh dengan pengawasan ketat (1x akses per NIS &amp; maksimal <span id="lblMaxTab">3</span>x peringatan pindah tab).
         </div>
 
         <label>Nama Lengkap Siswa *</label>
@@ -826,7 +826,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
 
 <script>
 /* ============================================================================
-   CORE ENGINE LOGIC (LOCKED V5) - MEMBACA DATA DARI window.PORTAL_CONFIG
+   CORE ENGINE LOGIC (V5.1 FIXED) - MEMBACA DATA DARI window.PORTAL_CONFIG
    ============================================================================ */
 const CFG = window.PORTAL_CONFIG || {};
 const MADRASAH = CFG.madrasah || {};
@@ -862,7 +862,6 @@ let DATA_REKAP_RAW = [];
 let REKAP_POLL_TIMER = null;
 let AUTO_SYNC_ENABLED = true;
 
-// Validasi keberadaan file data_portal.js
 (function initPortalFromExternalData(){
   const warnEl = document.getElementById("configWarningBanner");
   if(!window.PORTAL_CONFIG || !Object.keys(GURU).length){
@@ -923,10 +922,8 @@ function norm(str){
 
 function getTingkatKelas(kelasSiswa){
   const k = String(kelasSiswa || "").trim();
-  if(k.startsWith("7")) return "7";
-  if(k.startsWith("8")) return "8";
-  if(k.startsWith("9")) return "9";
-  return k;
+  const match = k.match(/^(7|8|9)/);
+  return match ? match[1] : k;
 }
 
 function getGuruPengampuByMapelKelas(mapel, tingkatKelas){
@@ -963,7 +960,8 @@ function formatDateTimeID(isoStr){
 
 function getAllJadwal(){
   try{
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.JADWAL) || "{}");
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.JADWAL) || "{}");
+    return (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
   }catch(_){
     return {};
   }
@@ -971,17 +969,30 @@ function getAllJadwal(){
 
 function saveAllJadwal(obj){
   try{
+    if(!obj || typeof obj !== "object" || Array.isArray(obj)) return;
     localStorage.setItem(STORAGE_KEYS.JADWAL, JSON.stringify(obj));
   }catch(_){}
 }
 
 function getJadwalKey(mapel, tingkat){
-  return `${norm(mapel)}|${String(tingkat).trim()}`;
+  return `${norm(mapel)}|${getTingkatKelas(tingkat)}`;
 }
 
 function getJadwalConfig(mapel, tingkat){
   const all = getAllJadwal();
-  return all[getJadwalKey(mapel, tingkat)] || null;
+  const targetKey = getJadwalKey(mapel, tingkat);
+  if(all[targetKey]) return all[targetKey];
+
+  // Fallback pencarian fleksibel jika key tersimpan memakai nama/format sedikit berbeda
+  const targetNormMapel = norm(mapel);
+  const targetTingkat = getTingkatKelas(tingkat);
+  for(const [k, val] of Object.entries(all)){
+    if(!val || typeof val !== "object") continue;
+    const sameMapel = norm(val.mapel) === targetNormMapel || k.startsWith(targetNormMapel + "|");
+    const sameKelas = getTingkatKelas(val.kelas) === targetTingkat || k.endsWith("|" + targetTingkat);
+    if(sameMapel && sameKelas) return val;
+  }
+  return null;
 }
 
 function evaluasiAksesJadwal(cfg){
@@ -991,7 +1002,6 @@ function evaluasiAksesJadwal(cfg){
   const maxSoalSim = SIMULASI_CFG.maxSoalSimulasi || 10;
   const durasiSim = SIMULASI_CFG.durasiSimulasiMenit || 20;
 
-  // JIKA BELUM ADA JADWAL DISUSUN -> KUNCI KE MODE SIMULASI 10 SOAL
   if(!cfg){
     if(SIMULASI_CFG.aktifJikaBelumAdaJadwal !== false){
       return {
@@ -1022,6 +1032,8 @@ function evaluasiAksesJadwal(cfg){
   const token = String(cfg.token || "").trim().toUpperCase();
   const maxPelanggaran = Number(cfg.maxPelanggaran || defMaxP);
   const customMsg = String(cfg.pesan || "").trim();
+  const mapelLabel = cfg.mapel || "Mapel";
+  const kelasLabel = cfg.kelas || "";
 
   if(cfg.status === "TUTUP"){
     return {
@@ -1029,7 +1041,7 @@ function evaluasiAksesJadwal(cfg){
       isSimulasi: false,
       maxSoal: maxSoalResmi,
       mode: "TUTUP",
-      reason: customMsg || `Akses portal ujian untuk ${cfg.mapel} Kelas ${cfg.kelas} sedang DITUTUP sementara oleh pengelola portal.`,
+      reason: customMsg || `Akses portal ujian untuk ${mapelLabel} Kelas ${kelasLabel} sedang DITUTUP sementara oleh pengelola portal.`,
       durasi, token, maxPelanggaran
     };
   }
@@ -1040,7 +1052,7 @@ function evaluasiAksesJadwal(cfg){
       isSimulasi: false,
       maxSoal: maxSoalResmi,
       mode: "BUKA_BEBAS",
-      reason: `Jadwal Ujian Resmi ${cfg.mapel} Kelas ${cfg.kelas} AKTIF (Paket Penuh hingga ${maxSoalResmi} soal &bull; Durasi: ${durasi} menit).`,
+      reason: `Jadwal Ujian Resmi ${mapelLabel} Kelas ${kelasLabel} AKTIF (Paket Penuh hingga ${maxSoalResmi} soal &bull; Durasi: ${durasi} menit).`,
       durasi, token, maxPelanggaran
     };
   }
@@ -1055,7 +1067,7 @@ function evaluasiAksesJadwal(cfg){
       isSimulasi: false,
       maxSoal: maxSoalResmi,
       mode: "BELUM_MULAI",
-      reason: `Portal ujian resmi ${cfg.mapel} Kelas ${cfg.kelas} BELUM DIBUKA.<br>Jadwal Resmi: <b>${formatDateTimeID(cfg.mulai)}</b> s.d. <b>${formatDateTimeID(cfg.selesai)}</b> (kurang ±${diffMenit} menit lagi).` + (customMsg ? `<br>Catatan: <i>${customMsg}</i>` : ""),
+      reason: `Portal ujian resmi ${mapelLabel} Kelas ${kelasLabel} BELUM DIBUKA.<br>Jadwal Resmi: <b>${formatDateTimeID(cfg.mulai)}</b> s.d. <b>${formatDateTimeID(cfg.selesai)}</b> (kurang ±${diffMenit} menit lagi).` + (customMsg ? `<br>Catatan: <i>${customMsg}</i>` : ""),
       durasi, token, maxPelanggaran
     };
   }
@@ -1066,7 +1078,7 @@ function evaluasiAksesJadwal(cfg){
       isSimulasi: false,
       maxSoal: maxSoalResmi,
       mode: "SUDAH_TUTUP",
-      reason: `Waktu akses portal ujian resmi ${cfg.mapel} Kelas ${cfg.kelas} TELAH BERAKHIR.<br>Batas Akses Berakhir Pada: <b>${formatDateTimeID(cfg.selesai)}</b>.` + (customMsg ? `<br>Catatan: <i>${customMsg}</i>` : ""),
+      reason: `Waktu akses portal ujian resmi ${mapelLabel} Kelas ${kelasLabel} TELAH BERAKHIR.<br>Batas Akses Berakhir Pada: <b>${formatDateTimeID(cfg.selesai)}</b>.` + (customMsg ? `<br>Catatan: <i>${customMsg}</i>` : ""),
       durasi, token, maxPelanggaran
     };
   }
@@ -1076,7 +1088,7 @@ function evaluasiAksesJadwal(cfg){
     isSimulasi: false,
     maxSoal: maxSoalResmi,
     mode: "TERJADWAL_AKTIF",
-    reason: `Jadwal Ujian Resmi ${cfg.mapel} Kelas ${cfg.kelas} SEDANG BERLANGSUNG hingga <b>${formatDateTimeID(cfg.selesai)}</b> (Paket Penuh hingga ${maxSoalResmi} soal &bull; Durasi: ${durasi} menit).`,
+    reason: `Jadwal Ujian Resmi ${mapelLabel} Kelas ${kelasLabel} SEDANG BERLANGSUNG hingga <b>${formatDateTimeID(cfg.selesai)}</b> (Paket Penuh hingga ${maxSoalResmi} soal &bull; Durasi: ${durasi} menit).`,
     durasi, token, maxPelanggaran
   };
 }
@@ -1135,7 +1147,7 @@ let S_EXAM_ACTIVE = false;
 let S_SUBMITTING = false;
 
 function getAttemptLockKey(nis, mapel, tingkat){
-  return `${norm(nis)}|${norm(mapel)}|${String(tingkat).trim()}`;
+  return `${norm(nis)}|${norm(mapel)}|${getTingkatKelas(tingkat)}`;
 }
 
 function cekSudahPernahUjian(nis, mapel, tingkat){
@@ -1149,7 +1161,6 @@ function cekSudahPernahUjian(nis, mapel, tingkat){
 }
 
 function kunciPercobaanSiswa(meta, nilai, benar, totalSoal, waktuStr){
-  // Mode simulasi TIDAK mengunci NIS siswa agar siswa tetap bisa ikut ujian resmi
   if(meta.isSimulasi) return;
   try{
     const locks = JSON.parse(localStorage.getItem(STORAGE_KEYS.ATTEMPTS) || "{}");
@@ -1193,7 +1204,6 @@ function cekStatusJadwalDanPercobaan(){
   tokenWrap.style.display = evalJadwal.token ? "block" : "none";
   btnMulai.classList.remove("btn-simulasi");
 
-  // Cek kunci 1x percobaan NIS hanya jika BUKAN mode simulasi
   if(!evalJadwal.isSimulasi){
     const riwayat = cekSudahPernahUjian(nis, mapel, tingkat);
     if(riwayat){
@@ -1345,7 +1355,6 @@ async function mulaiUjianSiswa(){
     }
 
     const mapped = acakSoalDanOpsi(daftarSoal);
-    // Batasi maksimal 10 soal jika mode simulasi, atau 50 soal jika ujian resmi
     const limitSoal = evalJadwal.isSimulasi ? (SIMULASI_CFG.maxSoalSimulasi || 10) : (DEFAULTS.maxSoalTampil || 50);
     S_SOAL = mapped.slice(0, limitSoal);
     S_CURRENT = 0;
@@ -1544,7 +1553,6 @@ async function sKirimJawaban(auto, catatanSistem){
   let waktuStr = new Date().toLocaleString("id-ID");
   let ringkasanJawaban = detailList.join(", ") + (S_META.isSimulasi ? " [SIMULASI]" : "") + (catatanSistem ? ` [${catatanSistem}]` : "");
 
-  // Kunci percobaan NIS hanya berlaku untuk Ujian Resmi (bukan simulasi)
   kunciPercobaanSiswa(S_META, nilai, benar, totalSoal, waktuStr);
 
   const payload = {
@@ -1567,7 +1575,6 @@ async function sKirimJawaban(auto, catatanSistem){
     guru: S_META.guruPengampu
   };
 
-  // Jika ujian resmi (atau jika simulasi diizinkan direkap), simpan ke rekap & Tri-Backup
   const bolehSimpanRekap = !S_META.isSimulasi || Boolean(SIMULASI_CFG.simpanRekapSimulasiKeServer);
   if(bolehSimpanRekap){
     simpanCadanganLokal(payload);
@@ -1774,7 +1781,7 @@ function switchGuruTab(tab){
   }
 }
 
-/* ==================== PENGATURAN JADWAL UJIAN ADMIN ==================== */
+/* ==================== PENGATURAN JADWAL UJIAN ADMIN (FIXED) ==================== */
 function toLocalDatetimeValue(dateObj){
   const pad = n => String(n).padStart(2, "0");
   return `${dateObj.getFullYear()}-${pad(dateObj.getMonth()+1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
@@ -1849,18 +1856,33 @@ async function simpanJadwalUjian(){
   });
   saveAllJadwal(all);
 
+  if(BANK_SOAL_URL){
+    try{
+      await fetch(BANK_SOAL_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "simpanJadwalUjian",
+          jadwalAll: all
+        })
+      });
+    }catch(_){}
+  }
+
   if(window.TriBackupEngine){
     window.TriBackupEngine.dispatchTriBackup({
       action: "simpanJadwalUjian",
       jadwalAll: all
-    }, { skipPrimary: false });
+    }, { skipPrimary: true });
   }
 
   const labelM = mapelSel === "ALL_MAPEL" ? "Semua Mapel" : mapelSel;
   const labelK = kelasSel === "ALL_KELAS" ? `Semua Kelas (${TINGKAT_KELAS.join(", ")})` : `Kelas ${kelasSel}`;
   infoEl.style.color = "#15803d";
-  infoEl.innerHTML = `&#10004; Jadwal Ujian Resmi untuk <b>${labelM} (${labelK})</b> berhasil diaktifkan (Mode Simulasi 10 soal otomatis terbuka menjadi Ujian Penuh)!`;
+  infoEl.innerHTML = `&#10004; Jadwal Ujian Resmi untuk <b>${labelM} (${labelK})</b> berhasil disimpan &amp; diaktifkan (Mode Simulasi 10 soal otomatis beralih ke Ujian Penuh)!`;
   renderDaftarJadwalGuru();
+  cekStatusJadwalDanPercobaan();
 }
 
 function hapusJadwalTerpilih(){
@@ -1880,9 +1902,10 @@ function hapusJadwalTerpilih(){
   saveAllJadwal(all);
   isiFormJadwal();
   renderDaftarJadwalGuru();
+  cekStatusJadwalDanPercobaan();
   const infoEl = document.getElementById("jStatusSimpan");
   infoEl.style.color = "#b45309";
-  infoEl.innerText = `Jadwal khusus telah di-reset. Mapel/kelas tersebut kembali terkunci pada Mode Simulasi (10 soal).`;
+  infoEl.innerText = "Jadwal khusus telah di-reset. Mapel/kelas tersebut kembali terkunci pada Mode Simulasi (10 soal).";
 }
 
 function renderDaftarJadwalGuru(){
@@ -1914,7 +1937,7 @@ function renderDaftarJadwalGuru(){
         <td>${it.status === "TERJADWAL" ? formatDateTimeID(it.selesai) : "-"}</td>
         <td>${it.durasi} mnt</td>
         <td><b>${it.token || "Tanpa Token"}</b></td>
-        <td><button type="button" class="btn-sm" onclick="pilihEditJadwal('${it.mapel.replace(/'/g,"\'")}','${it.kelas}')">Edit</button></td>
+        <td><button type="button" class="btn-sm" onclick="pilihEditJadwal('${String(it.mapel).replace(/'/g,"\\'")}','${it.kelas}')">Edit</button></td>
       </tr>
     `;
   }).join("");
@@ -2079,18 +2102,18 @@ function buat(){
   const jadwalMapel = getJadwalConfig(mapel, kelas) || {
     status: "BUKA_BEBAS", mulai: "", selesai: "", durasi: DEFAULTS.durasiMenit || 60, token: "", maxPelanggaran: DEFAULTS.maxPelanggaranTab || 3, pesan: ""
   };
-  const jadwalJson = JSON.stringify(jadwalMapel).replace(/<\/script>/gi, "<\/script>");
+  const jadwalJson = JSON.stringify(jadwalMapel).replace(/<\/script>/gi, "<\\/script>");
   const backupUrlsJson = JSON.stringify({
     primary: BANK_SOAL_URL,
     mirror: SERVER.secondaryDriveMirrorUrl || "",
     github: SERVER.githubBackupBridgeUrl || ""
-  }).replace(/<\/script>/gi, "<\/script>");
+  }).replace(/<\/script>/gi, "<\\/script>");
 
   document.getElementById("cekBank").innerHTML = `Total di Bank (${mapel} Kls ${kelas}): <b>${totalBank} soal</b> &bull; Diambil acak: <b>${soalArr.length} soal</b> &bull; Ada gambar: <b>${soalArr.filter(s=>s.gambar).length} soal</b>`;
   let sekolah = MADRASAH.namaSekolah || "MTs Nurul Yaqin";
   let kelasSiswaFiltered = KELAS_SISWA.filter(ks => getTingkatKelas(ks) === kelas);
   let kelasOpt = kelasSiswaFiltered.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
-  let soalJson = JSON.stringify(soalArr).replace(/<\/script>/gi, "<\/script>");
+  let soalJson = JSON.stringify(soalArr).replace(/<\/script>/gi, "<\\/script>");
 
   let html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>UAS ${mapel} Kelas ${kelas} ${sekolah}</title><style>*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f0f2f5;padding:12px}.box{max-width:760px;margin:auto;background:#fff;border-radius:14px;overflow:hidden}.top{background:#0b6e4f;color:#fff;text-align:center;padding:16px}.kop{display:flex;align-items:center;gap:10px;padding:12px}.kop img{width:70px;height:70px;object-fit:contain}.kop>div{flex:1;text-align:center}.kop .t{font-weight:900;font-size:16px}.body{padding:16px}label{display:block;font-weight:800;margin-top:12px}input,select{width:100%;padding:11px;border:1.5px solid #d1d5db;border-radius:10px;margin-top:5px}.soal{border:1px solid #ddd;border-radius:10px;padding:12px;margin-top:12px;user-select:none}.soal img{max-width:100%;border-radius:10px;margin:8px 0;pointer-events:none}.opt{display:flex;gap:8px;margin:8px 0;background:#fff;border:1px solid #ddd;padding:11px;border-radius:10px;cursor:pointer}.opt input{width:18px;height:18px}.btn{width:100%;background:#15803d;color:#fff;border:0;padding:15px;font-size:16px;font-weight:800;border-radius:12px;cursor:pointer;margin-top:16px}.btn:disabled{opacity:.45;cursor:not-allowed}.info{background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:10px;font-size:13px;line-height:1.6}.alert-box{background:#fff1f2;border:2px solid #f43f5e;color:#881337;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;font-weight:700;display:none}.footer{margin-top:20px;border-top:1px dashed #ccc;padding-top:12px;display:flex;justify-content:space-between;text-align:center;font-size:12.5px}.footer b{display:block;margin-top:40px}.nav-box{position:sticky;top:8px;z-index:20;background:#fff;border:2px solid #0b6e4f;border-radius:14px;padding:12px;margin:14px 0}.nav-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.nav-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.nav-btn{width:38px;height:38px;border:1.5px solid #d1d5db;background:#f8fafc;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer}.nav-btn.sudah{background:#dcfce7;border-color:#16a34a;color:#166534}.nav-btn.belum{background:#fff}.nav-btn.aktif{background:#0b6e4f;color:#fff;border-color:#0b6e4f;transform:scale(1.08)}.nav-btn.ragu{background:#fef08a;border-color:#eab308}.progress{height:10px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin-top:10px}.progress div{height:100%;background:#16a34a}.nav-ctrl{display:flex;gap:8px;margin-top:12px}.nav-ctrl button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:800;cursor:pointer}.btn-prev{background:#e2e8f0}.btn-next{background:#0b6e4f;color:#fff}.btn-ragu{background:#facc15}.legend{font-size:11px;color:#666;margin-top:8px}</style></head><body><div class="box"><div class="top"><h1>${MADRASAH.judulUjian || "UJIAN AKHIR SEMESTER GAZAL"}</h1><h2>TAHUN PELAJARAN ${tahun} &nbsp; ${sekolah}</h2><p>Mapel: ${mapel} &nbsp; Kelas: ${kelas} &nbsp; Guru: ${guru} &nbsp; KKM: ${kkm}</p></div><div class="kop"><img src="${LOGO.kemenag}"><div><div class="t">${MADRASAH.yayasan || "YAYASAN PENDIDIKAN NURUL YAQIN"}</div><div style="font-size:12px;font-weight:800;color:#0b6e4f;letter-spacing:1px">${MADRASAH.judulUjianSingkat || "UAS MTs"} &nbsp; ${tahun}</div><div style="font-size:11px;color:#666">${MADRASAH.alamatSingkat || ""}</div></div><img src="${LOGO.sekolah}"></div><div class="body"><div class="info"><b>Keamanan Berlapis &amp; Tri-Backup Aktif:</b> Isi Nama, Kelas, No Ujian. Setiap NIS hanya 1x akses, opsi jawaban diacak, pindah tab maksimal ${jadwalMapel.maxPelanggaran || 3}x, dan nilai otomatis dicadangkan ke 3 jalur sistem.</div><div id="notifJadwal" class="alert-box"></div><label>Nama Lengkap *</label><input id="nama" placeholder="Contoh: Ahmad Fauzi"><label>Kelas *</label><select id="kelasSiswa">${kelasOpt}</select><label>No Ujian / NIS *</label><input id="noUjian" placeholder="Contoh: 15">${jadwalMapel.token ? '<label>Token / PIN Sesi *</label><input id="tokenSesi" placeholder="Masukkan token dari pengawas" style="text-transform:uppercase;font-weight:800">' : ''}<div id="timer" style="position:sticky;top:8px;z-index:10;background:#dc2626;color:#fff;text-align:center;padding:12px;font-weight:800;border-radius:10px;margin:16px 0">Sisa Waktu: ${jadwalMapel.durasi || 60}:00</div><div class="nav-box"><div class="nav-top"><b>Navigasi Soal</b><span id="progressText" style="font-size:13px;font-weight:700">0 / ${soalArr.length} dijawab</span></div><div class="progress"><div id="progressBar" style="width:0%"></div></div><div class="nav-grid" id="navGrid"></div><div class="legend">Hijau = Sudah Dijawab &nbsp; Putih = Belum &nbsp; Kuning = Ragu-ragu &nbsp; Hijau Tua = Soal Aktif</div></div><div id="soalBox"></div><div class="nav-ctrl"><button class="btn-prev" onclick="prevSoal()">Sebelumnya</button><button class="btn-ragu" onclick="tandaiRagu()">Ragu-ragu</button><button class="btn-next" onclick="nextSoal()">Berikutnya</button></div><button class="btn" id="btnKirim" onclick="kirim(false)">KIRIM JAWABAN & LIHAT NILAI</button><div id="hasil" style="display:none;margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:12px;padding:16px;text-align:center"></div><div class="footer"><div>${MADRASAH.kotaTtd || "Tanjung Batu"}, ${MADRASAH.bulanTahunTtd || "November 2026"}<br>Guru Mata Pelajaran<br><b>${guru}</b></div><div>Kepala Madrasah<br><br><b>${kepala}</b></div></div></div></div><script>const RAW_SOAL=${soalJson};const JADWAL=${jadwalJson};const ENDPOINTS=${backupUrlsJson};const META={mapel:"${mapel}",kelas:"${kelas}",guru:"${guru}",kepala:"${kepala}",kkm:${kkm},url:"${url}",sekolah:"${sekolah}"};const SOAL=RAW_SOAL.map(s=>{let arr=s.o.map((t,i)=>({t,b:i===s.k}));for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return{q:s.q,o:arr.map(x=>x.t),k:arr.findIndex(x=>x.b),gambar:s.gambar};});let current=0;let ragu=new Set();let JAWABAN=new Array(SOAL.length).fill(-1);let sisa=(JADWAL.durasi||60)*60;let pelanggaran=0;let selesai=false;function cekJadwal(){const n=Date.now();const box=document.getElementById('notifJadwal');const btn=document.getElementById('btnKirim');if(JADWAL.status==='TUTUP'){box.style.display='block';box.innerText=JADWAL.pesan||'Portal ujian ditutup sementara oleh guru.';btn.disabled=true;return false;}if(JADWAL.status==='TERJADWAL'){if(JADWAL.mulai&&n<new Date(JADWAL.mulai).getTime()){box.style.display='block';box.innerText='Portal ujian belum dibuka. Jadwal mulai: '+new Date(JADWAL.mulai).toLocaleString('id-ID');btn.disabled=true;return false;}if(JADWAL.selesai&&n>new Date(JADWAL.selesai).getTime()){box.style.display='block';box.innerText='Waktu akses portal ujian telah berakhir pada '+new Date(JADWAL.selesai).toLocaleString('id-ID');btn.disabled=true;return false;}}return true;}cekJadwal();document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden&&!selesai){pelanggaran++;const maxP=JADWAL.maxPelanggaran||3;if(pelanggaran>=maxP){alert('Pelanggaran layar ('+pelanggaran+'/'+maxP+'). Jawaban dikirim otomatis!');kirim(true);}else{alert('Peringatan ('+pelanggaran+'/'+maxP+'): Dilarang berpindah tab saat ujian!');}}});let timerInt=setInterval(()=>{if(selesai)return;sisa--;let m=Math.floor(sisa/60),d=sisa%60;let el=document.getElementById('timer');if(el)el.innerText='Sisa Waktu: '+m+':'+(d<10?'0':'')+d;if(sisa<=0){clearInterval(timerInt);kirim(true);}},1000);function buildNav(){document.getElementById('navGrid').innerHTML=SOAL.map((s,i)=>'<button class="nav-btn" id="nav'+i+'" onclick="goSoal('+i+')">'+(i+1)+'</button>').join('');}function pilihJawaban(idx,val){JAWABAN[idx]=val;updateNav();}function updateNav(){let dijawab=0;SOAL.forEach((s,i)=>{let btn=document.getElementById('nav'+i);if(!btn)return;btn.classList.remove('sudah','belum','aktif','ragu');if(i===current)btn.classList.add('aktif');else if(ragu.has(i))btn.classList.add('ragu');else if(JAWABAN[i]>=0)btn.classList.add('sudah');else btn.classList.add('belum');if(JAWABAN[i]>=0)dijawab++;});document.getElementById('progressText').innerText=dijawab+' / '+SOAL.length+' dijawab';document.getElementById('progressBar').style.width=(dijawab/SOAL.length*100)+'%';}function renderSoal(){let s=SOAL[current];let h='<div class="soal"><b>'+(current+1)+'. '+s.q+'</b> <span style="font-size:12px;color:#666">(Soal '+(current+1)+' dari '+SOAL.length+')</span><br>';if(s.gambar)h+='<img src="'+s.gambar+'">';s.o.forEach((o,j)=>{let chk=JAWABAN[current]===j?'checked':'';h+='<label class="opt"><input type="radio" name="q'+current+'" value="'+j+'" '+chk+' onchange="pilihJawaban('+current+','+j+')"> '+String.fromCharCode(65+j)+'. '+o+'</label>';});h+='</div>';document.getElementById('soalBox').innerHTML=h;updateNav();}function goSoal(i){current=i;renderSoal();}function nextSoal(){if(current<SOAL.length-1){current++;renderSoal();}}function prevSoal(){if(current>0){current--;renderSoal();}}function tandaiRagu(){if(ragu.has(current))ragu.delete(current);else ragu.add(current);updateNav();}buildNav();renderSoal();async function kirim(auto){if(selesai)return;if(!cekJadwal()&&!auto)return;let nama=document.getElementById('nama').value.trim()||(auto?'Siswa Tanpa Nama':'');let kelasS=document.getElementById('kelasSiswa').value;let noU=document.getElementById('noUjian').value.trim()||(auto?'-':'');if(!auto&&(!nama||!noU)){alert('Isi Nama dan No Ujian dulu!');return;}if(!auto&&JADWAL.token){let tk=(document.getElementById('tokenSesi').value||'').trim().toUpperCase();if(tk!==JADWAL.token){alert('Token sesi tidak sesuai!');return;}}const lockKey='LOCK_'+META.mapel+'_'+META.kelas+'_'+noU;if(!auto&&localStorage.getItem(lockKey)){alert('NIS ini sudah mengerjakan ujian ini!');return;}selesai=true;localStorage.setItem(lockKey,'1');document.getElementById('btnKirim').disabled=true;let benar=0;let detail=[];SOAL.forEach((s,i)=>{let ok=JAWABAN[i]===s.k;if(ok)benar++;detail.push((i+1)+':'+(JAWABAN[i]<0?'-':String.fromCharCode(65+JAWABAN[i]))+(ok?'✓':'✗'));});let totalSoal=SOAL.length;let salah=Math.max(0,totalSoal-benar);let nilai=Math.round(benar/totalSoal*100);let h=document.getElementById('hasil');h.style.display='block';h.innerHTML='<h2>Nilai Kamu: '+nilai+'</h2><p>Benar '+benar+' dari '+totalSoal+' soal &nbsp; '+(nilai>=META.kkm?'LULUS':'BELUM LULUS')+' &nbsp; KKM '+META.kkm+'</p><p>Nama: '+nama+' | Kelas: '+kelasS+' | Mapel: '+META.mapel+'</p><p>Menyimpan &amp; merekap jawaban otomatis ke 3 jalur cadangan...</p>';const bodyObj={action:'simpanNilai',nama:nama,kelas:kelasS,nis:noU,mapel:META.mapel,kelasDasar:META.kelas,nilai:nilai,benar:benar,salah:salah,totalSoal:totalSoal,kkm:META.kkm,jawaban:detail.join(', '),pelanggaran:pelanggaran,waktu:new Date().toLocaleString('id-ID'),ujian:META.mapel+' Kelas '+META.kelas,guru:META.guru};try{const reqs=[fetch(ENDPOINTS.primary,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(bodyObj)})];if(ENDPOINTS.mirror)reqs.push(fetch(ENDPOINTS.mirror,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'mirrorBackupNilai'}))}));if(ENDPOINTS.github)reqs.push(fetch(ENDPOINTS.github,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'githubCommitBackup'}))}));await Promise.all(reqs);h.innerHTML+='<p style="color:green"><b>&#10004; Nilai Berhasil Direkap &amp; Dicadangkan ('+META.guru+')</b><br>Silakan screenshot nilai ini.</p>';}catch(e){h.innerHTML+='<p style="color:red">Gagal kirim otomatis. Screenshot nilai ini dan kirim ke WA Guru.</p>';}clearInterval(timerInt);window.scrollTo({top:0,behavior:'smooth'});}<\/script></body></html>`;
 
@@ -2403,6 +2426,7 @@ function aksiRestoreDariFile(){
       stat.innerHTML = `&#10004; Pemulihan Data Berhasil (${mode})! Total aktif sekarang: <b>${summary.totalRekap} nilai</b>, <b>${summary.totalJadwal} jadwal</b>, dan <b>${summary.totalKunciNis} kunci NIS</b>.`;
       renderKonsolBackup();
       renderDaftarJadwalGuru();
+      cekStatusJadwalDanPercobaan();
     }catch(err){
       stat.style.color = "#dc2626";
       stat.innerText = "Gagal memulihkan file cadangan: " + (err.message || err);
@@ -2583,7 +2607,7 @@ function exportExcelKop(){
   const kkm = Number(document.getElementById("rKkm").value || DEFAULTS.kkm || 70);
 
   const docHtml = buildKopDokumenHTML(rows, mapel, kelasLabel, kkm);
-  const blob = new Blob(["﻿", docHtml], { type: "application/vnd.ms-excel" });
+  const blob = new Blob(["\ufeff", docHtml], { type: "application/vnd.ms-excel" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `Rekap-Jawaban-Nilai-UAS-${mapel}-${kelasLabel}-${(MADRASAH.namaSekolah || "MTs-Nurul-Yaqin").replace(/\s+/g,"-")}.xls`;
@@ -2591,7 +2615,6 @@ function exportExcelKop(){
 }
 
 // Default saat halaman dibuka: Mode Siswa aktif
-
 switchMode("siswa");
 
 async function sinkronJadwalDariServer() {
@@ -2599,8 +2622,10 @@ async function sinkronJadwalDariServer() {
   try {
     const res = await fetch(`${BANK_SOAL_URL}?action=getJadwal&_t=${Date.now()}`);
     const data = await res.json();
-    if (data && data.jadwal && typeof data.jadwal === "object") {
-      saveAllJadwal(data.jadwal);
+    if (data && data.jadwal && typeof data.jadwal === "object" && !Array.isArray(data.jadwal) && Object.keys(data.jadwal).length > 0) {
+      const lokal = getAllJadwal();
+      const gabungan = Object.assign({}, lokal, data.jadwal);
+      saveAllJadwal(gabungan);
       cekStatusJadwalDanPercobaan();
       if (GURU_AKTIF && GURU[GURU_AKTIF] && GURU[GURU_AKTIF].isAdmin) {
         renderDaftarJadwalGuru();
