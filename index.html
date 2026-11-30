@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Portal Ujian Online & Generator MTs Nurul Yaqin (Cover Gandeng, Simulasi & Tri-Backup)</title>
 <!-- ==========================================================================
-     KODE SISTEM : SYS-MTsNY-2026-MOD03-CORE-V5.2
-     NAMA FILE   : index.html (BAGIAN 1/3)
+     KODE SISTEM : SYS-MTsNY-2026-MOD03-CORE-V5.3
+     NAMA FILE   : index.html (UTUH 3 BAGIAN)
      PERAN       : APLIKASI UTAMA BER-COVER GANDENG + MODE SIMULASI 10 SOAL
      KETERGANTUNGAN: data_portal.js (MOD01) & backup_engine.js (MOD02)
      ========================================================================== -->
@@ -581,17 +581,17 @@ table.rekap tr:nth-child(even){background:#f8fafc}
           <div id="hasil"></div>
         </div>
 
-        <!-- TAB 2: PENGATURAN JADWAL & KEAMANAN PORTAL (ADMIN ONLY) -->
+        <!-- TAB 2: PENGATURAN JADWAL & KEAMANAN PORTAL (ADMIN ONLY - PER MAPEL & KELAS, 24 JAM) -->
         <div id="guruJadwalTab" style="display:none">
           <div class="card" style="margin-top:0">
-            <b>Pengaturan Jadwal Akses &amp; Keamanan Ujian (Khusus Pengelola / Admin Portal)</b>
+            <b>Pengaturan Jadwal Akses &amp; Keamanan Ujian Per Mapel &amp; Kelas (Khusus Pengelola / Admin)</b>
             <p style="font-size:12.5px;color:#475569;margin:6px 0 10px">
-              <b>Penting:</b> Selama jadwal suatu mapel/kelas belum disimpan di sini, siswa otomatis dibatasi pada <b>Mode Simulasi (10 soal)</b>. Begitu Anda menyimpan jadwal (<i>Aktif Sesuai Rentang Jadwal</i> atau <i>Buka Sekarang</i>), siswa langsung memperoleh akses ujian penuh (hingga 50 soal).
+              Jadwal wajib diatur <b>satu per satu per Mata Pelajaran dan Tingkat Kelas</b> (tidak massal). Selama suatu mapel/kelas belum dijadwalkan, siswa otomatis dibatasi pada <b>Mode Simulasi (10 soal)</b>. Gunakan format waktu <b>24 jam (00.00–23.59 WIB)</b> tanpa AM/PM.
             </p>
 
             <div class="row">
               <div>
-                <label>Mata Pelajaran Ampuan *</label>
+                <label>Mata Pelajaran *</label>
                 <select id="jMapel" onchange="isiFormJadwal()"></select>
               </div>
               <div>
@@ -610,12 +610,35 @@ table.rekap tr:nth-child(even){background:#f8fafc}
 
             <div class="row">
               <div>
-                <label>Waktu Mulai Akses Ujian *</label>
-                <input type="datetime-local" id="jMulai">
+                <label>Tanggal Mulai Ujian *</label>
+                <input type="date" id="jMulaiTgl" onchange="updatePreviewJam24()">
+                <div class="row" style="margin-top:4px;gap:8px">
+                  <div>
+                    <label style="margin-top:4px;font-size:12px">Jam Mulai (01–24)</label>
+                    <select id="jMulaiJam" onchange="updatePreviewJam24()"></select>
+                  </div>
+                  <div>
+                    <label style="margin-top:4px;font-size:12px">Menit Mulai (00–59)</label>
+                    <select id="jMulaiMenit" onchange="updatePreviewJam24()"></select>
+                  </div>
+                </div>
+                <div id="previewJamMulai24" style="font-size:12px;font-weight:700;color:#0b6e4f;margin-top:4px">Waktu Mulai: -</div>
               </div>
+
               <div>
-                <label>Waktu Selesai / Tutup Akses *</label>
-                <input type="datetime-local" id="jSelesai">
+                <label>Tanggal Selesai / Tutup Ujian *</label>
+                <input type="date" id="jSelesaiTgl" onchange="updatePreviewJam24()">
+                <div class="row" style="margin-top:4px;gap:8px">
+                  <div>
+                    <label style="margin-top:4px;font-size:12px">Jam Selesai (01–24)</label>
+                    <select id="jSelesaiJam" onchange="updatePreviewJam24()"></select>
+                  </div>
+                  <div>
+                    <label style="margin-top:4px;font-size:12px">Menit Selesai (00–59)</label>
+                    <select id="jSelesaiMenit" onchange="updatePreviewJam24()"></select>
+                  </div>
+                </div>
+                <div id="previewJamSelesai24" style="font-size:12px;font-weight:700;color:#0b6e4f;margin-top:4px">Waktu Selesai: -</div>
               </div>
             </div>
 
@@ -625,7 +648,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
                 <input type="number" id="jDurasi" value="60" min="5" max="180">
               </div>
               <div>
-                <label>Token / PIN Sesi (Opsional, kosongkan jika tanpa PIN)</label>
+                <label>Token / PIN Sesi (Opsional)</label>
                 <input type="text" id="jToken" placeholder="Contoh: UAS7A" style="text-transform:uppercase">
               </div>
               <div>
@@ -642,14 +665,15 @@ table.rekap tr:nth-child(even){background:#f8fafc}
             <input type="text" id="jPesan" placeholder="Contoh: Ujian hanya dapat diakses sesuai jadwal ruang ujian MTs Nurul Yaqin.">
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-              <button type="button" class="btn2" style="flex:2;margin-top:0" onclick="simpanJadwalUjian()">&#128190; SIMPAN &amp; AKTIFKAN JADWAL UJIAN RESMI</button>
-              <button type="button" class="btn-outline" style="flex:1" onclick="hapusJadwalTerpilih()">&#128465; RESET KE MODE SIMULASI</button>
+              <button type="button" class="btn2" style="flex:2;margin-top:0" onclick="simpanJadwalUjian()">&#128190; SIMPAN &amp; AKTIFKAN JADWAL</button>
+              <button type="button" class="btn-outline" style="flex:1" onclick="hapusJadwalTerpilih()">&#128465; RESET MAPEL &amp; KELAS INI</button>
+              <button type="button" class="btn-red" style="flex:1" onclick="resetSemuaJadwal()">&#9888; RESET SEMUA JADWAL</button>
             </div>
             <div id="jStatusSimpan" style="font-size:12.5px;margin-top:8px;font-weight:700"></div>
           </div>
 
           <div class="card">
-            <b>Daftar Seluruh Jadwal Ujian Madrasah (Mapel Tanpa Jadwal Otomatis Berstatus SIMULASI 10 SOAL)</b>
+            <b>Daftar Seluruh Jadwal Ujian Madrasah (Format Waktu 24 Jam WIB)</b>
             <div class="table-wrap">
               <table class="rekap">
                 <thead>
@@ -657,8 +681,8 @@ table.rekap tr:nth-child(even){background:#f8fafc}
                     <th>Mapel</th>
                     <th>Kelas</th>
                     <th>Status</th>
-                    <th>Waktu Buka</th>
-                    <th>Waktu Tutup</th>
+                    <th>Waktu Buka (24 Jam)</th>
+                    <th>Waktu Tutup (24 Jam)</th>
                     <th>Durasi</th>
                     <th>Token</th>
                     <th>Aksi</th>
@@ -817,7 +841,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
 </div>
 <script>
 /* ============================================================================
-   CORE ENGINE LOGIC (V5.2) - MEMBACA DATA DARI window.PORTAL_CONFIG
+   CORE ENGINE LOGIC (V5.3) - MEMBACA DATA DARI window.PORTAL_CONFIG
    ============================================================================ */
 const CFG = window.PORTAL_CONFIG || {};
 const MADRASAH = CFG.madrasah || {};
@@ -833,9 +857,6 @@ const SIMULASI_CFG = DEFAULTS.simulasi || {
   keteranganBanner: "Jadwal ujian resmi untuk mata pelajaran dan kelas ini belum disusun oleh Panitia/Admin Ujian. Sistem otomatis mengunci akses ke <b>Mode Simulasi (maksimal 10 soal acak)</b> untuk latihan."
 };
 
-/* Standar Validasi Identitas Siswa:
-   - Nama: minimal 3 karakter huruf/spasi/titik/apostrof (bukan hanya angka/simbol)
-   - Nomor Ujian / NIS: wajib angka saja (0-9), panjang 1 sampai 6 digit (bisa diubah sesuai kebutuhan madrasah) */
 const NOMOR_UJIAN_REGEX = /^[0-9]{1,6}$/;
 const KETERANGAN_STANDAR_NOMOR = "Nomor Ujian / NIS harus berupa angka saja (1–6 digit), contoh: 15 atau 001 (tanpa spasi, huruf, atau tanda baca).";
 
@@ -911,9 +932,111 @@ let AUTO_SYNC_ENABLED = true;
   document.getElementById("guruLogin").innerHTML =
     `<option value="" disabled selected>-- Silakan Pilih Nama Guru --</option>` +
     Object.keys(GURU).map(g => `<option value="${g}">${g}</option>`).join("");
+
+  initJamMenit24Dropdowns();
 })();
 
-/* Fungsi Validasi Ketat Identitas Siswa */
+/* ==================== DROPDOWN WAKTU 24 JAM (01-24, TANPA AM/PM) ==================== */
+function initJamMenit24Dropdowns(){
+  let jamOpts = "";
+  for(let h = 1; h <= 24; h++){
+    const label = String(h).padStart(2, "0") + ".00";
+    const val = String(h).padStart(2, "0");
+    jamOpts += `<option value="${val}">Jam ${label}</option>`;
+  }
+  let menitOpts = "";
+  for(let m = 0; m <= 59; m++){
+    const val = String(m).padStart(2, "0");
+    menitOpts += `<option value="${val}">Menit ${val}</option>`;
+  }
+  const elMJ = document.getElementById("jMulaiJam");
+  const elMM = document.getElementById("jMulaiMenit");
+  const elSJ = document.getElementById("jSelesaiJam");
+  const elSM = document.getElementById("jSelesaiMenit");
+  if(elMJ) elMJ.innerHTML = jamOpts;
+  if(elMM) elMM.innerHTML = menitOpts;
+  if(elSJ) elSJ.innerHTML = jamOpts;
+  if(elSM) elSM.innerHTML = menitOpts;
+}
+
+function buildDateTime24String(tglStr, jamStr, menitStr){
+  if(!tglStr) return "";
+  const j = String(jamStr || "08").padStart(2, "0");
+  const m = String(menitStr || "00").padStart(2, "0");
+  return `${tglStr}T${j}:${m}`;
+}
+
+function parseLocalDateTimeMs(dtStr){
+  if(!dtStr) return 0;
+  const s = String(dtStr).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if(m){
+    const thn = Number(m[1]);
+    const bln = Number(m[2]) - 1;
+    const tgl = Number(m[3]);
+    let jam = Number(m[4]);
+    const mnt = Number(m[5]);
+    // Jam 24:00 berarti akhir hari tersebut (00:00 hari berikutnya)
+    if(jam === 24){
+      return new Date(thn, bln, tgl + 1, 0, mnt, 0, 0).getTime();
+    }
+    return new Date(thn, bln, tgl, jam, mnt, 0, 0).getTime();
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+}
+
+function formatDateTimeID(dtStr){
+  if(!dtStr) return "-";
+  const s = String(dtStr).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  const hariNama = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  const bulanNama = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
+
+  if(m){
+    const thn = Number(m[1]);
+    const blnIdx = Number(m[2]) - 1;
+    const tgl = Number(m[3]);
+    const jamRaw = Number(m[4]);
+    const jam24 = String(jamRaw === 0 ? 24 : jamRaw).padStart(2, "0");
+    const mnt = String(m[5]).padStart(2, "0");
+    const dObj = new Date(thn, blnIdx, tgl, jamRaw === 24 ? 0 : jamRaw, Number(m[5]));
+    const hari = hariNama[dObj.getDay()] || "";
+    const bln = bulanNama[blnIdx] || String(m[2]);
+    return `${hari}, ${String(tgl).padStart(2, "0")} ${bln} ${thn}, ${jam24}.${mnt} WIB`;
+  }
+
+  const d = new Date(s);
+  if(isNaN(d.getTime())) return s;
+  const hari = hariNama[d.getDay()] || "";
+  const tgl = String(d.getDate()).padStart(2, "0");
+  const bln = bulanNama[d.getMonth()] || "";
+  const thn = d.getFullYear();
+  const hRaw = d.getHours();
+  const jam24 = String(hRaw === 0 ? 24 : hRaw).padStart(2, "0");
+  const mnt = String(d.getMinutes()).padStart(2, "0");
+  return `${hari}, ${tgl} ${bln} ${thn}, ${jam24}.${mnt} WIB`;
+}
+
+function updatePreviewJam24(){
+  const mTgl = document.getElementById("jMulaiTgl") ? document.getElementById("jMulaiTgl").value : "";
+  const mJam = document.getElementById("jMulaiJam") ? document.getElementById("jMulaiJam").value : "08";
+  const mMnt = document.getElementById("jMulaiMenit") ? document.getElementById("jMulaiMenit").value : "00";
+
+  const sTgl = document.getElementById("jSelesaiTgl") ? document.getElementById("jSelesaiTgl").value : "";
+  const sJam = document.getElementById("jSelesaiJam") ? document.getElementById("jSelesaiJam").value : "10";
+  const sMnt = document.getElementById("jSelesaiMenit") ? document.getElementById("jSelesaiMenit").value : "00";
+
+  const mulaiStr = buildDateTime24String(mTgl, mJam, mMnt);
+  const selesaiStr = buildDateTime24String(sTgl, sJam, sMnt);
+
+  const pMulai = document.getElementById("previewJamMulai24");
+  const pSelesai = document.getElementById("previewJamSelesai24");
+  if(pMulai) pMulai.innerText = "Waktu Mulai: " + (mulaiStr ? formatDateTimeID(mulaiStr) : "-");
+  if(pSelesai) pSelesai.innerText = "Waktu Selesai: " + (selesaiStr ? formatDateTimeID(selesaiStr) : "-");
+}
+
+/* ==================== VALIDASI & HELPER ==================== */
 function validasiIdentitasSiswa(nama, noUjian){
   const n = String(nama || "").trim();
   const no = String(noUjian || "").trim();
@@ -966,39 +1089,6 @@ function fixGambar(url){
   if(!id){ let m2 = url.match(/\/d\/([^\/]+)/); if(m2) id = m2[1]; }
   if(!id) return url;
   return "https://drive.google.com/thumbnail?id=" + id + "&sz=w1000";
-}
-
-function parseLocalDateTimeMs(dtStr){
-  if(!dtStr) return 0;
-  const s = String(dtStr).trim();
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
-  if(m){
-    return new Date(
-      Number(m[1]),
-      Number(m[2]) - 1,
-      Number(m[3]),
-      Number(m[4]),
-      Number(m[5]),
-      0,
-      0
-    ).getTime();
-  }
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? 0 : d.getTime();
-}
-
-function formatDateTimeID(dtStr){
-  if(!dtStr) return "-";
-  const ms = parseLocalDateTimeMs(dtStr);
-  if(!ms) return String(dtStr);
-  return new Date(ms).toLocaleString("id-ID", {
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit"
-  }) + " WIB";
 }
 
 function getAllJadwal(){
@@ -1417,7 +1507,7 @@ async function mulaiUjianSiswa(){
       kkm: DEFAULTS.kkm || 70,
       url: BANK_SOAL_URL,
       maxPelanggaran: evalJadwal.maxPelanggaran || DEFAULTS.maxPelanggaranTab || 3,
-      batasTutupMs: (jadwalCfg && jadwalCfg.status === "TERJADWAL" && jadwalCfg.selesai) ? new Date(jadwalCfg.selesai).getTime() : 0
+      batasTutupMs: (jadwalCfg && jadwalCfg.status === "TERJADWAL" && jadwalCfg.selesai) ? parseLocalDateTimeMs(jadwalCfg.selesai) : 0
     };
 
     const vBar = document.getElementById("sViolationBar");
@@ -1571,7 +1661,6 @@ function simpanCadanganLokal(record){
 async function sKirimJawaban(auto, catatanSistem){
   if(S_SUBMITTING) return;
 
-  /* Validasi Wajib Nama & Standar Nomor Ujian/NIS sebelum jawaban dikirim */
   const cekId = validasiIdentitasSiswa(
     S_META.nama || document.getElementById("sNama").value,
     S_META.noUjian || document.getElementById("sNoUjian").value
@@ -1742,10 +1831,8 @@ function login(){
     tabJadwalBtn.style.display = "inline-block";
     tabBackupBtn.style.display = "inline-block";
     document.getElementById("jMapel").innerHTML =
-      `<option value="ALL_MAPEL">-- SEMUA MATA PELAJARAN (MASSAL) --</option>` +
       ALL_MAPEL_MTS.map(m => `<option value="${m}">${m}</option>`).join("");
     document.getElementById("jKelas").innerHTML =
-      `<option value="ALL_KELAS">-- SEMUA KELAS (${TINGKAT_KELAS.join(", ")}) --</option>` +
       TINGKAT_KELAS.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
   } else {
     tabJadwalBtn.style.display = "none";
@@ -1845,79 +1932,109 @@ function switchGuruTab(tab){
   }
 }
 
-/* ==================== PENGATURAN JADWAL UJIAN ADMIN ==================== */
-function toLocalDatetimeValue(dateObj){
+/* ==================== PENGATURAN JADWAL PER MAPEL & KELAS (24 JAM + RESET) ==================== */
+function toDateInputStr(dateObj){
   const pad = n => String(n).padStart(2, "0");
-  return `${dateObj.getFullYear()}-${pad(dateObj.getMonth()+1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+  return `${dateObj.getFullYear()}-${pad(dateObj.getMonth()+1)}-${pad(dateObj.getDate())}`;
 }
 
 function isiFormJadwal(){
   if(!GURU_AKTIF || !GURU[GURU_AKTIF].isAdmin) return;
   const mapel = document.getElementById("jMapel").value;
   const kelas = document.getElementById("jKelas").value;
-  const existing = (mapel !== "ALL_MAPEL" && kelas !== "ALL_KELAS") ? getJadwalConfig(mapel, kelas) : null;
+  const existing = getJadwalConfig(mapel, kelas);
 
   if(existing){
     document.getElementById("jStatus").value = existing.status || "TERJADWAL";
-    document.getElementById("jMulai").value = existing.mulai || "";
-    document.getElementById("jSelesai").value = existing.selesai || "";
+    const mMatch = String(existing.mulai || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/);
+    const sMatch = String(existing.selesai || "").match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/);
+    if(mMatch){
+      document.getElementById("jMulaiTgl").value = mMatch[1];
+      document.getElementById("jMulaiJam").value = mMatch[2] === "00" ? "24" : mMatch[2];
+      document.getElementById("jMulaiMenit").value = mMatch[3];
+    }
+    if(sMatch){
+      document.getElementById("jSelesaiTgl").value = sMatch[1];
+      document.getElementById("jSelesaiJam").value = sMatch[2] === "00" ? "24" : sMatch[2];
+      document.getElementById("jSelesaiMenit").value = sMatch[3];
+    }
     document.getElementById("jDurasi").value = existing.durasi || DEFAULTS.durasiMenit || 60;
     document.getElementById("jToken").value = existing.token || "";
     document.getElementById("jMaxPelanggaran").value = existing.maxPelanggaran || DEFAULTS.maxPelanggaranTab || 3;
     document.getElementById("jPesan").value = existing.pesan || "";
   } else {
     const now = new Date();
-    const end = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+    const todayStr = toDateInputStr(now);
     document.getElementById("jStatus").value = "TERJADWAL";
-    document.getElementById("jMulai").value = toLocalDatetimeValue(now);
-    document.getElementById("jSelesai").value = toLocalDatetimeValue(end);
+    document.getElementById("jMulaiTgl").value = todayStr;
+    document.getElementById("jMulaiJam").value = "08";
+    document.getElementById("jMulaiMenit").value = "00";
+    document.getElementById("jSelesaiTgl").value = todayStr;
+    document.getElementById("jSelesaiJam").value = "10";
+    document.getElementById("jSelesaiMenit").value = "00";
     document.getElementById("jDurasi").value = DEFAULTS.durasiMenit || 60;
     document.getElementById("jToken").value = "";
     document.getElementById("jMaxPelanggaran").value = DEFAULTS.maxPelanggaranTab || 3;
     document.getElementById("jPesan").value = "";
   }
+  updatePreviewJam24();
 }
 
 async function simpanJadwalUjian(){
   const cfgGuru = GURU[GURU_AKTIF];
   if(!cfgGuru || !cfgGuru.isAdmin) return;
-  const mapelSel = document.getElementById("jMapel").value;
-  const kelasSel = document.getElementById("jKelas").value;
+  const mapel = document.getElementById("jMapel").value;
+  const kelas = document.getElementById("jKelas").value;
   const status = document.getElementById("jStatus").value;
-  const mulai = document.getElementById("jMulai").value;
-  const selesai = document.getElementById("jSelesai").value;
+
+  const mTgl = document.getElementById("jMulaiTgl").value;
+  const mJam = document.getElementById("jMulaiJam").value;
+  const mMnt = document.getElementById("jMulaiMenit").value;
+  const sTgl = document.getElementById("jSelesaiTgl").value;
+  const sJam = document.getElementById("jSelesaiJam").value;
+  const sMnt = document.getElementById("jSelesaiMenit").value;
+
+  const mulai = buildDateTime24String(mTgl, mJam, mMnt);
+  const selesai = buildDateTime24String(sTgl, sJam, sMnt);
   const durasi = Number(document.getElementById("jDurasi").value || 60);
   const token = document.getElementById("jToken").value.trim().toUpperCase();
   const maxPelanggaran = Number(document.getElementById("jMaxPelanggaran").value || 3);
   const pesan = document.getElementById("jPesan").value.trim();
   const infoEl = document.getElementById("jStatusSimpan");
 
+  if(!mapel || !kelas){
+    infoEl.style.color = "#dc2626";
+    infoEl.innerText = "Pilih Mata Pelajaran dan Tingkat Kelas terlebih dahulu!";
+    return;
+  }
+
   if(status === "TERJADWAL"){
-    if(!mulai || !selesai){
+    if(!mTgl || !sTgl){
       infoEl.style.color = "#dc2626";
-      infoEl.innerText = "Harap isi Waktu Mulai dan Waktu Selesai ujian terlebih dahulu!";
+      infoEl.innerText = "Harap pilih Tanggal Mulai dan Tanggal Selesai ujian terlebih dahulu!";
       return;
     }
-    if(new Date(selesai).getTime() <= new Date(mulai).getTime()){
+    if(parseLocalDateTimeMs(selesai) <= parseLocalDateTimeMs(mulai)){
       infoEl.style.color = "#dc2626";
       infoEl.innerText = "Waktu Selesai harus lebih akhir daripada Waktu Mulai!";
       return;
     }
   }
 
-  const targetMapels = mapelSel === "ALL_MAPEL" ? ALL_MAPEL_MTS : [mapelSel];
-  const targetKelas = kelasSel === "ALL_KELAS" ? TINGKAT_KELAS : [kelasSel];
-
   const all = getAllJadwal();
-  targetMapels.forEach(m => {
-    targetKelas.forEach(k => {
-      all[getJadwalKey(m, k)] = {
-        mapel: m, kelas: k, status, mulai, selesai, durasi, token, maxPelanggaran, pesan,
-        guru: getGuruPengampuByMapelKelas(m, k),
-        updatedAt: new Date().toISOString()
-      };
-    });
-  });
+  all[getJadwalKey(mapel, kelas)] = {
+    mapel: mapel,
+    kelas: kelas,
+    status: status,
+    mulai: mulai,
+    selesai: selesai,
+    durasi: durasi,
+    token: token,
+    maxPelanggaran: maxPelanggaran,
+    pesan: pesan,
+    guru: getGuruPengampuByMapelKelas(mapel, kelas),
+    updatedAt: new Date().toISOString()
+  };
   saveAllJadwal(all);
 
   if(BANK_SOAL_URL){
@@ -1941,35 +2058,75 @@ async function simpanJadwalUjian(){
     }, { skipPrimary: true });
   }
 
-  const labelM = mapelSel === "ALL_MAPEL" ? "Semua Mapel" : mapelSel;
-  const labelK = kelasSel === "ALL_KELAS" ? `Semua Kelas (${TINGKAT_KELAS.join(", ")})` : `Kelas ${kelasSel}`;
   infoEl.style.color = "#15803d";
-  infoEl.innerHTML = `&#10004; Jadwal Ujian Resmi untuk <b>${labelM} (${labelK})</b> berhasil disimpan &amp; diaktifkan (Mode Simulasi 10 soal otomatis beralih ke Ujian Penuh)!`;
+  infoEl.innerHTML = `&#10004; Jadwal untuk <b>${mapel} - Kelas ${kelas}</b> berhasil disimpan (${formatDateTimeID(mulai)} s.d. ${formatDateTimeID(selesai)})!`;
   renderDaftarJadwalGuru();
   cekStatusJadwalDanPercobaan();
 }
 
-function hapusJadwalTerpilih(){
+async function hapusJadwalTerpilih(){
   const cfgGuru = GURU[GURU_AKTIF];
   if(!cfgGuru || !cfgGuru.isAdmin) return;
-  const mapelSel = document.getElementById("jMapel").value;
-  const kelasSel = document.getElementById("jKelas").value;
-  const targetMapels = mapelSel === "ALL_MAPEL" ? ALL_MAPEL_MTS : [mapelSel];
-  const targetKelas = kelasSel === "ALL_KELAS" ? TINGKAT_KELAS : [kelasSel];
+  const mapel = document.getElementById("jMapel").value;
+  const kelas = document.getElementById("jKelas").value;
+  const infoEl = document.getElementById("jStatusSimpan");
+
+  if(!confirm(`Reset jadwal khusus untuk ${mapel} Kelas ${kelas} ke Mode Simulasi (10 soal)?`)) return;
 
   const all = getAllJadwal();
-  targetMapels.forEach(m => {
-    targetKelas.forEach(k => {
-      delete all[getJadwalKey(m, k)];
-    });
-  });
+  delete all[getJadwalKey(mapel, kelas)];
   saveAllJadwal(all);
+
+  if(BANK_SOAL_URL){
+    try{
+      await fetch(BANK_SOAL_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "simpanJadwalUjian",
+          jadwalAll: all
+        })
+      });
+    }catch(_){}
+  }
+
   isiFormJadwal();
   renderDaftarJadwalGuru();
   cekStatusJadwalDanPercobaan();
-  const infoEl = document.getElementById("jStatusSimpan");
   infoEl.style.color = "#b45309";
-  infoEl.innerText = "Jadwal khusus telah di-reset. Mapel/kelas tersebut kembali terkunci pada Mode Simulasi (10 soal).";
+  infoEl.innerText = `Jadwal ${mapel} Kelas ${kelas} telah di-reset ke Mode Simulasi (10 soal).`;
+}
+
+async function resetSemuaJadwal(){
+  const cfgGuru = GURU[GURU_AKTIF];
+  if(!cfgGuru || !cfgGuru.isAdmin) return;
+  const infoEl = document.getElementById("jStatusSimpan");
+
+  if(!confirm("PERINGATAN: Anda akan menghapus/mereset SELURUH jadwal ujian pada semua mapel & kelas ke Mode Simulasi (10 soal). Lanjutkan?")) return;
+
+  const kosong = {};
+  saveAllJadwal(kosong);
+
+  if(BANK_SOAL_URL){
+    try{
+      await fetch(BANK_SOAL_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "simpanJadwalUjian",
+          jadwalAll: kosong
+        })
+      });
+    }catch(_){}
+  }
+
+  isiFormJadwal();
+  renderDaftarJadwalGuru();
+  cekStatusJadwalDanPercobaan();
+  infoEl.style.color = "#dc2626";
+  infoEl.innerText = "Seluruh jadwal ujian berhasil di-reset. Semua mapel kembali ke Mode Simulasi (10 soal).";
 }
 
 function renderDaftarJadwalGuru(){
@@ -2179,7 +2336,7 @@ function buat(){
   let kelasOpt = kelasSiswaFiltered.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
   let soalJson = JSON.stringify(soalArr).replace(/<\/script>/gi, "<\\/script>");
 
-  let html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>UAS ${mapel} Kelas ${kelas} ${sekolah}</title><style>*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f0f2f5;padding:12px}.box{max-width:760px;margin:auto;background:#fff;border-radius:14px;overflow:hidden}.top{background:#0b6e4f;color:#fff;text-align:center;padding:16px}.kop{display:flex;align-items:center;gap:10px;padding:12px}.kop img{width:70px;height:70px;object-fit:contain}.kop>div{flex:1;text-align:center}.kop .t{font-weight:900;font-size:16px}.body{padding:16px}label{display:block;font-weight:800;margin-top:12px}input,select{width:100%;padding:11px;border:1.5px solid #d1d5db;border-radius:10px;margin-top:5px}.soal{border:1px solid #ddd;border-radius:10px;padding:12px;margin-top:12px;user-select:none}.soal img{max-width:100%;border-radius:10px;margin:8px 0;pointer-events:none}.opt{display:flex;gap:8px;margin:8px 0;background:#fff;border:1px solid #ddd;padding:11px;border-radius:10px;cursor:pointer}.opt input{width:18px;height:18px}.btn{width:100%;background:#15803d;color:#fff;border:0;padding:15px;font-size:16px;font-weight:800;border-radius:12px;cursor:pointer;margin-top:16px}.btn:disabled{opacity:.45;cursor:not-allowed}.info{background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:10px;font-size:13px;line-height:1.6}.alert-box{background:#fff1f2;border:2px solid #f43f5e;color:#881337;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;font-weight:700;display:none}.footer{margin-top:20px;border-top:1px dashed #ccc;padding-top:12px;display:flex;justify-content:space-between;text-align:center;font-size:12.5px}.footer b{display:block;margin-top:40px}.nav-box{position:sticky;top:8px;z-index:20;background:#fff;border:2px solid #0b6e4f;border-radius:14px;padding:12px;margin:14px 0}.nav-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.nav-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.nav-btn{width:38px;height:38px;border:1.5px solid #d1d5db;background:#f8fafc;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer}.nav-btn.sudah{background:#dcfce7;border-color:#16a34a;color:#166534}.nav-btn.belum{background:#fff}.nav-btn.aktif{background:#0b6e4f;color:#fff;border-color:#0b6e4f;transform:scale(1.08)}.nav-btn.ragu{background:#fef08a;border-color:#eab308}.progress{height:10px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin-top:10px}.progress div{height:100%;background:#16a34a}.nav-ctrl{display:flex;gap:8px;margin-top:12px}.nav-ctrl button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:800;cursor:pointer}.btn-prev{background:#e2e8f0}.btn-next{background:#0b6e4f;color:#fff}.btn-ragu{background:#facc15}.legend{font-size:11px;color:#666;margin-top:8px}</style></head><body><div class="box"><div class="top"><h1>${MADRASAH.judulUjian || "UJIAN AKHIR SEMESTER GAZAL"}</h1><h2>TAHUN PELAJARAN ${tahun} &nbsp; ${sekolah}</h2><p>Mapel: ${mapel} &nbsp; Kelas: ${kelas} &nbsp; Guru: ${guru} &nbsp; KKM: ${kkm}</p></div><div class="kop"><img src="${LOGO.kemenag}"><div><div class="t">${MADRASAH.yayasan || "YAYASAN PENDIDIKAN NURUL YAQIN"}</div><div style="font-size:12px;font-weight:800;color:#0b6e4f;letter-spacing:1px">${MADRASAH.judulUjianSingkat || "UAS MTs"} &nbsp; ${tahun}</div><div style="font-size:11px;color:#666">${MADRASAH.alamatSingkat || ""}</div></div><img src="${LOGO.sekolah}"></div><div class="body"><div class="info"><b>Keamanan Berlapis &amp; Tri-Backup Aktif:</b> Isi Nama, Kelas, No Ujian (angka 1–6 digit). Setiap NIS hanya 1x akses, opsi jawaban diacak, pindah tab maksimal ${jadwalMapel.maxPelanggaran || 3}x, dan nilai otomatis dicadangkan.</div><div id="notifJadwal" class="alert-box"></div><label>Nama Lengkap *</label><input id="nama" placeholder="Contoh: Ahmad Fauzi"><label>Kelas *</label><select id="kelasSiswa">${kelasOpt}</select><label>No Ujian / NIS * (Angka 1–6 digit)</label><input id="noUjian" placeholder="Contoh: 15">${jadwalMapel.token ? '<label>Token / PIN Sesi *</label><input id="tokenSesi" placeholder="Masukkan token dari pengawas" style="text-transform:uppercase;font-weight:800">' : ''}<div id="timer" style="position:sticky;top:8px;z-index:10;background:#dc2626;color:#fff;text-align:center;padding:12px;font-weight:800;border-radius:10px;margin:16px 0">Sisa Waktu: ${jadwalMapel.durasi || 60}:00</div><div class="nav-box"><div class="nav-top"><b>Navigasi Soal</b><span id="progressText" style="font-size:13px;font-weight:700">0 / ${soalArr.length} dijawab</span></div><div class="progress"><div id="progressBar" style="width:0%"></div></div><div class="nav-grid" id="navGrid"></div><div class="legend">Hijau = Sudah Dijawab &nbsp; Putih = Belum &nbsp; Kuning = Ragu-ragu &nbsp; Hijau Tua = Soal Aktif</div></div><div id="soalBox"></div><div class="nav-ctrl"><button class="btn-prev" onclick="prevSoal()">Sebelumnya</button><button class="btn-ragu" onclick="tandaiRagu()">Ragu-ragu</button><button class="btn-next" onclick="nextSoal()">Berikutnya</button></div><button class="btn" id="btnKirim" onclick="kirim(false)">KIRIM JAWABAN & LIHAT NILAI</button><div id="hasil" style="display:none;margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:12px;padding:16px;text-align:center"></div><div class="footer"><div>${MADRASAH.kotaTtd || "Tanjung Batu"}, ${MADRASAH.bulanTahunTtd || "November 2026"}<br>Guru Mata Pelajaran<br><b>${guru}</b></div><div>Kepala Madrasah<br><br><b>${kepala}</b></div></div></div></div><script>const RAW_SOAL=${soalJson};const JADWAL=${jadwalJson};const ENDPOINTS=${backupUrlsJson};const META={mapel:"${mapel}",kelas:"${kelas}",guru:"${guru}",kepala:"${kepala}",kkm:${kkm},url:"${url}",sekolah:"${sekolah}"};const SOAL=RAW_SOAL.map(s=>{let arr=s.o.map((t,i)=>({t,b:i===s.k}));for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return{q:s.q,o:arr.map(x=>x.t),k:arr.findIndex(x=>x.b),gambar:s.gambar};});let current=0;let ragu=new Set();let JAWABAN=new Array(SOAL.length).fill(-1);let sisa=(JADWAL.durasi||60)*60;let pelanggaran=0;let selesai=false;function cekJadwal(){const n=Date.now();const box=document.getElementById('notifJadwal');const btn=document.getElementById('btnKirim');if(JADWAL.status==='TUTUP'){box.style.display='block';box.innerText=JADWAL.pesan||'Portal ujian ditutup sementara oleh guru.';btn.disabled=true;return false;}if(JADWAL.status==='TERJADWAL'){if(JADWAL.mulai&&n<new Date(JADWAL.mulai).getTime()){box.style.display='block';box.innerText='Portal ujian belum dibuka. Jadwal mulai: '+new Date(JADWAL.mulai).toLocaleString('id-ID');btn.disabled=true;return false;}if(JADWAL.selesai&&n>new Date(JADWAL.selesai).getTime()){box.style.display='block';box.innerText='Waktu akses portal ujian telah berakhir pada '+new Date(JADWAL.selesai).toLocaleString('id-ID');btn.disabled=true;return false;}}return true;}cekJadwal();document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden&&!selesai){pelanggaran++;const maxP=JADWAL.maxPelanggaran||3;if(pelanggaran>=maxP){alert('Pelanggaran layar ('+pelanggaran+'/'+maxP+'). Jawaban dikirim otomatis!');kirim(true);}else{alert('Peringatan ('+pelanggaran+'/'+maxP+'): Dilarang berpindah tab saat ujian!');}}});let timerInt=setInterval(()=>{if(selesai)return;sisa--;let m=Math.floor(sisa/60),d=sisa%60;let el=document.getElementById('timer');if(el)el.innerText='Sisa Waktu: '+m+':'+(d<10?'0':'')+d;if(sisa<=0){clearInterval(timerInt);kirim(true);}},1000);function buildNav(){document.getElementById('navGrid').innerHTML=SOAL.map((s,i)=>'<button class="nav-btn" id="nav'+i+'" onclick="goSoal('+i+')">'+(i+1)+'</button>').join('');}function pilihJawaban(idx,val){JAWABAN[idx]=val;updateNav();}function updateNav(){let dijawab=0;SOAL.forEach((s,i)=>{let btn=document.getElementById('nav'+i);if(!btn)return;btn.classList.remove('sudah','belum','aktif','ragu');if(i===current)btn.classList.add('aktif');else if(ragu.has(i))btn.classList.add('ragu');else if(JAWABAN[i]>=0)btn.classList.add('sudah');else btn.classList.add('belum');if(JAWABAN[i]>=0)dijawab++;});document.getElementById('progressText').innerText=dijawab+' / '+SOAL.length+' dijawab';document.getElementById('progressBar').style.width=(dijawab/SOAL.length*100)+'%';}function renderSoal(){let s=SOAL[current];let h='<div class="soal"><b>'+(current+1)+'. '+s.q+'</b> <span style="font-size:12px;color:#666">(Soal '+(current+1)+' dari '+SOAL.length+')</span><br>';if(s.gambar)h+='<img src="'+s.gambar+'">';s.o.forEach((o,j)=>{let chk=JAWABAN[current]===j?'checked':'';h+='<label class="opt"><input type="radio" name="q'+current+'" value="'+j+'" '+chk+' onchange="pilihJawaban('+current+','+j+')"> '+String.fromCharCode(65+j)+'. '+o+'</label>';});h+='</div>';document.getElementById('soalBox').innerHTML=h;updateNav();}function goSoal(i){current=i;renderSoal();}function nextSoal(){if(current<SOAL.length-1){current++;renderSoal();}}function prevSoal(){if(current>0){current--;renderSoal();}}function tandaiRagu(){if(ragu.has(current))ragu.delete(current);else ragu.add(current);updateNav();}buildNav();renderSoal();async function kirim(auto){if(selesai)return;if(!cekJadwal()&&!auto)return;let nama=document.getElementById('nama').value.trim();let kelasS=document.getElementById('kelasSiswa').value;let noU=document.getElementById('noUjian').value.trim();if(nama.length<3||!/^[0-9]{1,6}$/.test(noU)){alert('Nama wajib diisi (minimal 3 huruf) dan No Ujian / NIS wajib berupa angka 1–6 digit!');return;}if(!auto&&JADWAL.token){let tk=(document.getElementById('tokenSesi').value||'').trim().toUpperCase();if(tk!==JADWAL.token){alert('Token sesi tidak sesuai!');return;}}const lockKey='LOCK_'+META.mapel+'_'+META.kelas+'_'+noU;if(!auto&&localStorage.getItem(lockKey)){alert('NIS ini sudah mengerjakan ujian ini!');return;}selesai=true;localStorage.setItem(lockKey,'1');document.getElementById('btnKirim').disabled=true;let benar=0;let detail=[];SOAL.forEach((s,i)=>{let ok=JAWABAN[i]===s.k;if(ok)benar++;detail.push((i+1)+':'+(JAWABAN[i]<0?'-':String.fromCharCode(65+JAWABAN[i]))+(ok?'✓':'✗'));});let totalSoal=SOAL.length;let salah=Math.max(0,totalSoal-benar);let nilai=Math.round(benar/totalSoal*100);let h=document.getElementById('hasil');h.style.display='block';h.innerHTML='<h2>Nilai Kamu: '+nilai+'</h2><p>Benar '+benar+' dari '+totalSoal+' soal &nbsp; '+(nilai>=META.kkm?'LULUS':'BELUM LULUS')+' &nbsp; KKM '+META.kkm+'</p><p>Nama: '+nama+' | Kelas: '+kelasS+' | Mapel: '+META.mapel+'</p><p>Menyimpan &amp; merekap jawaban otomatis...</p>';const bodyObj={action:'simpanNilai',nama:nama,kelas:kelasS,nis:noU,mapel:META.mapel,kelasDasar:META.kelas,nilai:nilai,benar:benar,salah:salah,totalSoal:totalSoal,kkm:META.kkm,jawaban:detail.join(', '),pelanggaran:pelanggaran,waktu:new Date().toLocaleString('id-ID'),ujian:META.mapel+' Kelas '+META.kelas,guru:META.guru};try{const reqs=[fetch(ENDPOINTS.primary,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(bodyObj)})];if(ENDPOINTS.mirror)reqs.push(fetch(ENDPOINTS.mirror,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'mirrorBackupNilai'}))}));if(ENDPOINTS.github)reqs.push(fetch(ENDPOINTS.github,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'githubCommitBackup'}))}));await Promise.all(reqs);h.innerHTML+='<p style="color:green"><b>&#10004; Nilai Berhasil Direkap &amp; Dicadangkan ('+META.guru+')</b><br>Silakan screenshot nilai ini.</p>';}catch(e){h.innerHTML+='<p style="color:red">Gagal kirim otomatis. Screenshot nilai ini dan kirim ke WA Guru.</p>';}clearInterval(timerInt);window.scrollTo({top:0,behavior:'smooth'});}<\/script></body></html>`;
+  let html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>UAS ${mapel} Kelas ${kelas} ${sekolah}</title><style>*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f0f2f5;padding:12px}.box{max-width:760px;margin:auto;background:#fff;border-radius:14px;overflow:hidden}.top{background:#0b6e4f;color:#fff;text-align:center;padding:16px}.kop{display:flex;align-items:center;gap:10px;padding:12px}.kop img{width:70px;height:70px;object-fit:contain}.kop>div{flex:1;text-align:center}.kop .t{font-weight:900;font-size:16px}.body{padding:16px}label{display:block;font-weight:800;margin-top:12px}input,select{width:100%;padding:11px;border:1.5px solid #d1d5db;border-radius:10px;margin-top:5px}.soal{border:1px solid #ddd;border-radius:10px;padding:12px;margin-top:12px;user-select:none}.soal img{max-width:100%;border-radius:10px;margin:8px 0;pointer-events:none}.opt{display:flex;gap:8px;margin:8px 0;background:#fff;border:1px solid #ddd;padding:11px;border-radius:10px;cursor:pointer}.opt input{width:18px;height:18px}.btn{width:100%;background:#15803d;color:#fff;border:0;padding:15px;font-size:16px;font-weight:800;border-radius:12px;cursor:pointer;margin-top:16px}.btn:disabled{opacity:.45;cursor:not-allowed}.info{background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:10px;font-size:13px;line-height:1.6}.alert-box{background:#fff1f2;border:2px solid #f43f5e;color:#881337;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;font-weight:700;display:none}.footer{margin-top:20px;border-top:1px dashed #ccc;padding-top:12px;display:flex;justify-content:space-between;text-align:center;font-size:12.5px}.footer b{display:block;margin-top:40px}.nav-box{position:sticky;top:8px;z-index:20;background:#fff;border:2px solid #0b6e4f;border-radius:14px;padding:12px;margin:14px 0}.nav-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.nav-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.nav-btn{width:38px;height:38px;border:1.5px solid #d1d5db;background:#f8fafc;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer}.nav-btn.sudah{background:#dcfce7;border-color:#16a34a;color:#166534}.nav-btn.belum{background:#fff}.nav-btn.aktif{background:#0b6e4f;color:#fff;border-color:#0b6e4f;transform:scale(1.08)}.nav-btn.ragu{background:#fef08a;border-color:#eab308}.progress{height:10px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin-top:10px}.progress div{height:100%;background:#16a34a}.nav-ctrl{display:flex;gap:8px;margin-top:12px}.nav-ctrl button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:800;cursor:pointer}.btn-prev{background:#e2e8f0}.btn-next{background:#0b6e4f;color:#fff}.btn-ragu{background:#facc15}.legend{font-size:11px;color:#666;margin-top:8px}</style></head><body><div class="box"><div class="top"><h1>${MADRASAH.judulUjian || "UJIAN AKHIR SEMESTER GAZAL"}</h1><h2>TAHUN PELAJARAN ${tahun} &nbsp; ${sekolah}</h2><p>Mapel: ${mapel} &nbsp; Kelas: ${kelas} &nbsp; Guru: ${guru} &nbsp; KKM: ${kkm}</p></div><div class="kop"><img src="${LOGO.kemenag}"><div><div class="t">${MADRASAH.yayasan || "YAYASAN PENDIDIKAN NURUL YAQIN"}</div><div style="font-size:12px;font-weight:800;color:#0b6e4f;letter-spacing:1px">${MADRASAH.judulUjianSingkat || "UAS MTs"} &nbsp; ${tahun}</div><div style="font-size:11px;color:#666">${MADRASAH.alamatSingkat || ""}</div></div><img src="${LOGO.sekolah}"></div><div class="body"><div class="info"><b>Keamanan Berlapis &amp; Tri-Backup Aktif:</b> Isi Nama, Kelas, No Ujian (angka 1–6 digit). Setiap NIS hanya 1x akses, opsi jawaban diacak, pindah tab maksimal ${jadwalMapel.maxPelanggaran || 3}x, dan nilai otomatis dicadangkan.</div><div id="notifJadwal" class="alert-box"></div><label>Nama Lengkap *</label><input id="nama" placeholder="Contoh: Ahmad Fauzi"><label>Kelas *</label><select id="kelasSiswa">${kelasOpt}</select><label>No Ujian / NIS * (Angka 1–6 digit)</label><input id="noUjian" placeholder="Contoh: 15">${jadwalMapel.token ? '<label>Token / PIN Sesi *</label><input id="tokenSesi" placeholder="Masukkan token dari pengawas" style="text-transform:uppercase;font-weight:800">' : ''}<div id="timer" style="position:sticky;top:8px;z-index:10;background:#dc2626;color:#fff;text-align:center;padding:12px;font-weight:800;border-radius:10px;margin:16px 0">Sisa Waktu: ${jadwalMapel.durasi || 60}:00</div><div class="nav-box"><div class="nav-top"><b>Navigasi Soal</b><span id="progressText" style="font-size:13px;font-weight:700">0 / ${soalArr.length} dijawab</span></div><div class="progress"><div id="progressBar" style="width:0%"></div></div><div class="nav-grid" id="navGrid"></div><div class="legend">Hijau = Sudah Dijawab &nbsp; Putih = Belum &nbsp; Kuning = Ragu-ragu &nbsp; Hijau Tua = Soal Aktif</div></div><div id="soalBox"></div><div class="nav-ctrl"><button class="btn-prev" onclick="prevSoal()">Sebelumnya</button><button class="btn-ragu" onclick="tandaiRagu()">Ragu-ragu</button><button class="btn-next" onclick="nextSoal()">Berikutnya</button></div><button class="btn" id="btnKirim" onclick="kirim(false)">KIRIM JAWABAN & LIHAT NILAI</button><div id="hasil" style="display:none;margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:12px;padding:16px;text-align:center"></div><div class="footer"><div>${MADRASAH.kotaTtd || "Tanjung Batu"}, ${MADRASAH.bulanTahunTtd || "November 2026"}<br>Guru Mata Pelajaran<br><b>${guru}</b></div><div>Kepala Madrasah<br><br><b>${kepala}</b></div></div></div></div><script>const RAW_SOAL=${soalJson};const JADWAL=${jadwalJson};const ENDPOINTS=${backupUrlsJson};const META={mapel:"${mapel}",kelas:"${kelas}",guru:"${guru}",kepala:"${kepala}",kkm:${kkm},url:"${url}",sekolah:"${sekolah}"};const SOAL=RAW_SOAL.map(s=>{let arr=s.o.map((t,i)=>({t,b:i===s.k}));for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return{q:s.q,o:arr.map(x=>x.t),k:arr.findIndex(x=>x.b),gambar:s.gambar};});let current=0;let ragu=new Set();let JAWABAN=new Array(SOAL.length).fill(-1);let sisa=(JADWAL.durasi||60)*60;let pelanggaran=0;let selesai=false;function parseMs(s){if(!s)return 0;const m=String(s).trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})/);if(m){let h=Number(m[4]);return h===24?new Date(Number(m[1]),Number(m[2])-1,Number(m[3])+1,0,Number(m[5])).getTime():new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),h,Number(m[5])).getTime();}return new Date(s).getTime()||0;}function cekJadwal(){const n=Date.now();const box=document.getElementById('notifJadwal');const btn=document.getElementById('btnKirim');if(JADWAL.status==='TUTUP'){box.style.display='block';box.innerText=JADWAL.pesan||'Portal ujian ditutup sementara oleh guru.';btn.disabled=true;return false;}if(JADWAL.status==='TERJADWAL'){const tm=parseMs(JADWAL.mulai);const ts=parseMs(JADWAL.selesai);if(tm&&n<tm){box.style.display='block';box.innerText='Portal ujian belum dibuka. Jadwal mulai: '+JADWAL.mulai+' WIB';btn.disabled=true;return false;}if(ts&&n>ts){box.style.display='block';box.innerText='Waktu akses portal ujian telah berakhir pada '+JADWAL.selesai+' WIB';btn.disabled=true;return false;}}return true;}cekJadwal();document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden&&!selesai){pelanggaran++;const maxP=JADWAL.maxPelanggaran||3;if(pelanggaran>=maxP){alert('Pelanggaran layar ('+pelanggaran+'/'+maxP+'). Jawaban dikirim otomatis!');kirim(true);}else{alert('Peringatan ('+pelanggaran+'/'+maxP+'): Dilarang berpindah tab saat ujian!');}}});let timerInt=setInterval(()=>{if(selesai)return;sisa--;let m=Math.floor(sisa/60),d=sisa%60;let el=document.getElementById('timer');if(el)el.innerText='Sisa Waktu: '+m+':'+(d<10?'0':'')+d;if(sisa<=0){clearInterval(timerInt);kirim(true);}},1000);function buildNav(){document.getElementById('navGrid').innerHTML=SOAL.map((s,i)=>'<button class="nav-btn" id="nav'+i+'" onclick="goSoal('+i+')">'+(i+1)+'</button>').join('');}function pilihJawaban(idx,val){JAWABAN[idx]=val;updateNav();}function updateNav(){let dijawab=0;SOAL.forEach((s,i)=>{let btn=document.getElementById('nav'+i);if(!btn)return;btn.classList.remove('sudah','belum','aktif','ragu');if(i===current)btn.classList.add('aktif');else if(ragu.has(i))btn.classList.add('ragu');else if(JAWABAN[i]>=0)btn.classList.add('sudah');else btn.classList.add('belum');if(JAWABAN[i]>=0)dijawab++;});document.getElementById('progressText').innerText=dijawab+' / '+SOAL.length+' dijawab';document.getElementById('progressBar').style.width=(dijawab/SOAL.length*100)+'%';}function renderSoal(){let s=SOAL[current];let h='<div class="soal"><b>'+(current+1)+'. '+s.q+'</b> <span style="font-size:12px;color:#666">(Soal '+(current+1)+' dari '+SOAL.length+')</span><br>';if(s.gambar)h+='<img src="'+s.gambar+'">';s.o.forEach((o,j)=>{let chk=JAWABAN[current]===j?'checked':'';h+='<label class="opt"><input type="radio" name="q'+current+'" value="'+j+'" '+chk+' onchange="pilihJawaban('+current+','+j+')"> '+String.fromCharCode(65+j)+'. '+o+'</label>';});h+='</div>';document.getElementById('soalBox').innerHTML=h;updateNav();}function goSoal(i){current=i;renderSoal();}function nextSoal(){if(current<SOAL.length-1){current++;renderSoal();}}function prevSoal(){if(current>0){current--;renderSoal();}}function tandaiRagu(){if(ragu.has(current))ragu.delete(current);else ragu.add(current);updateNav();}buildNav();renderSoal();async function kirim(auto){if(selesai)return;if(!cekJadwal()&&!auto)return;let nama=document.getElementById('nama').value.trim();let kelasS=document.getElementById('kelasSiswa').value;let noU=document.getElementById('noUjian').value.trim();if(nama.length<3||!/^[0-9]{1,6}$/.test(noU)){alert('Nama wajib diisi (minimal 3 huruf) dan No Ujian / NIS wajib berupa angka 1–6 digit!');return;}if(!auto&&JADWAL.token){let tk=(document.getElementById('tokenSesi').value||'').trim().toUpperCase();if(tk!==JADWAL.token){alert('Token sesi tidak sesuai!');return;}}const lockKey='LOCK_'+META.mapel+'_'+META.kelas+'_'+noU;if(!auto&&localStorage.getItem(lockKey)){alert('NIS ini sudah mengerjakan ujian ini!');return;}selesai=true;localStorage.setItem(lockKey,'1');document.getElementById('btnKirim').disabled=true;let benar=0;let detail=[];SOAL.forEach((s,i)=>{let ok=JAWABAN[i]===s.k;if(ok)benar++;detail.push((i+1)+':'+(JAWABAN[i]<0?'-':String.fromCharCode(65+JAWABAN[i]))+(ok?'✓':'✗'));});let totalSoal=SOAL.length;let salah=Math.max(0,totalSoal-benar);let nilai=Math.round(benar/totalSoal*100);let h=document.getElementById('hasil');h.style.display='block';h.innerHTML='<h2>Nilai Kamu: '+nilai+'</h2><p>Benar '+benar+' dari '+totalSoal+' soal &nbsp; '+(nilai>=META.kkm?'LULUS':'BELUM LULUS')+' &nbsp; KKM '+META.kkm+'</p><p>Nama: '+nama+' | Kelas: '+kelasS+' | Mapel: '+META.mapel+'</p><p>Menyimpan &amp; merekap jawaban otomatis...</p>';const bodyObj={action:'simpanNilai',nama:nama,kelas:kelasS,nis:noU,mapel:META.mapel,kelasDasar:META.kelas,nilai:nilai,benar:benar,salah:salah,totalSoal:totalSoal,kkm:META.kkm,jawaban:detail.join(', '),pelanggaran:pelanggaran,waktu:new Date().toLocaleString('id-ID'),ujian:META.mapel+' Kelas '+META.kelas,guru:META.guru};try{const reqs=[fetch(ENDPOINTS.primary,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(bodyObj)})];if(ENDPOINTS.mirror)reqs.push(fetch(ENDPOINTS.mirror,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'mirrorBackupNilai'}))}));if(ENDPOINTS.github)reqs.push(fetch(ENDPOINTS.github,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'githubCommitBackup'}))}));await Promise.all(reqs);h.innerHTML+='<p style="color:green"><b>&#10004; Nilai Berhasil Direkap &amp; Dicadangkan ('+META.guru+')</b><br>Silakan screenshot nilai ini.</p>';}catch(e){h.innerHTML+='<p style="color:red">Gagal kirim otomatis. Screenshot nilai ini dan kirim ke WA Guru.</p>';}clearInterval(timerInt);window.scrollTo({top:0,behavior:'smooth'});}<\/script></body></html>`;
 
   let blob = new Blob([html], { type: "text/html" });
   let a = document.createElement("a");
