@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Portal Ujian Online & Generator MTs Nurul Yaqin (Cover Gandeng, Simulasi & Tri-Backup)</title>
 <!-- ==========================================================================
-     KODE SISTEM : SYS-MTsNY-2026-MOD03-CORE-V5.1
-     NAMA FILE   : index.html
+     KODE SISTEM : SYS-MTsNY-2026-MOD03-CORE-V5.2
+     NAMA FILE   : index.html (BAGIAN 1/3)
      PERAN       : APLIKASI UTAMA BER-COVER GANDENG + MODE SIMULASI 10 SOAL
      KETERGANTUNGAN: data_portal.js (MOD01) & backup_engine.js (MOD02)
      ========================================================================== -->
@@ -357,7 +357,6 @@ table.rekap tr:nth-child(even){background:#f8fafc}
 
     <!-- KARTU INTERFACE GANDENG: MODE SISWA & PORTAL GURU -->
     <div class="dual-gate-wrap">
-      <!-- Pintu 1: Mode Siswa -->
       <div class="gate-card active" id="cardGateSiswa" onclick="switchMode('siswa')">
         <span class="gate-badge-status" id="badgeGateSiswa">&#9679; AKTIF</span>
         <div>
@@ -377,7 +376,6 @@ table.rekap tr:nth-child(even){background:#f8fafc}
         <div class="gate-cta siswa-cta" id="ctaGateSiswa">MASUK RUANG UJIAN SISWA &rarr;</div>
       </div>
 
-      <!-- Pintu 2: Portal Guru -->
       <div class="gate-card" id="cardGateGuru" onclick="switchMode('guru')">
         <span class="gate-badge-status" id="badgeGateGuru">AKSES GURU</span>
         <div>
@@ -409,7 +407,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
       <div id="siswaSetup">
         <div class="info">
           <b>Petunjuk &amp; Aturan Keamanan Ujian Online:</b><br>
-1. Isi identitas diri (Nama Lengkap, Kelas, dan Nomor Ujian/NIS) dengan benar.<br>
+1. Isi identitas diri (Nama Lengkap minimal 3 huruf dan Nomor Ujian/NIS sesuai standar angka 1–6 digit) dengan benar.<br>
 2. Pilih <b>Mata Pelajaran</b> yang hendak dikerjakan.<br>
 3. <b>Mode Simulasi &amp; Ujian Resmi:</b> Sebelum jadwal ujian resmi disusun oleh panitia, akses siswa dibatasi pada <b>Mode Simulasi (maksimal <span id="lblMaxSimulasi">10</span> soal acak)</b> untuk latihan. Setelah jadwal resmi diaktifkan, portal otomatis membuka paket soal penuh dengan pengawasan ketat (1x akses per NIS &amp; maksimal <span id="lblMaxTab">3</span>x peringatan pindah tab).
         </div>
@@ -423,7 +421,7 @@ table.rekap tr:nth-child(even){background:#f8fafc}
             <select id="sKelas" onchange="onSiswaFilterChange()"></select>
           </div>
           <div>
-            <label>Nomor Ujian / NIS *</label>
+            <label>Nomor Ujian / NIS * (Standar: 1–6 digit angka, contoh: 001 atau 15)</label>
             <input id="sNoUjian" placeholder="Contoh: 15" autocomplete="off" oninput="cekStatusJadwalDanPercobaan()">
           </div>
         </div>
@@ -485,14 +483,14 @@ table.rekap tr:nth-child(even){background:#f8fafc}
           <button type="button" class="btn-next" onclick="sNextSoal()">Berikutnya &rarr;</button>
         </div>
 
+        <div id="sSubmitErr" class="err"></div>
         <button type="button" class="btn" id="sBtnKirim" onclick="sKirimJawaban(false)">KIRIM JAWABAN &amp; LIHAT NILAI</button>
       </div>
 
       <!-- Area Hasil Siswa -->
       <div id="siswaResult" style="display:none;margin-top:14px"></div>
     </div>
-
-    <!-- ==================== MODE GURU ==================== -->
+<!-- ==================== MODE GURU ==================== -->
     <div id="guruSection" style="display:none">
       <!-- Login Guru -->
       <div id="loginBox">
@@ -737,13 +735,9 @@ table.rekap tr:nth-child(even){background:#f8fafc}
               Setiap jawaban ujian resmi siswa yang masuk otomatis dikirimkan ke 3 jalur penyimpanan sesuai konfigurasi pada <code>data_portal.js</code>. Gunakan kontrol di bawah untuk menarik data manual, mendorong cadangan penuh, atau memulihkan database dari file.
             </p>
 
-            <!-- Status 3 Jalur Backup -->
             <div class="backup-grid" id="triBackupNodes"></div>
-
-            <!-- Statistik Database Lokal Saat Ini -->
             <div class="info" id="backupSummaryBox" style="margin-top:12px"></div>
 
-            <!-- Tombol Aksi Tarik Manual & Push Snapshot -->
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
               <button type="button" class="btn2" id="btnForcePull" style="flex:1;margin-top:0" onclick="aksiTarikDataManual()">&#11015; TARIK DATA MANUAL (FORCE PULL)</button>
               <button type="button" class="btn-blue" style="flex:1" onclick="aksiPushSnapshot3Jalur()">&#9729; KIRIM CADANGAN PENUH KE 3 JALUR</button>
@@ -751,7 +745,6 @@ table.rekap tr:nth-child(even){background:#f8fafc}
             <div id="statusForcePull" style="font-size:12.5px;margin-top:8px;font-weight:700"></div>
           </div>
 
-          <!-- Panel Ekspor & Pemulihan (Restore) -->
           <div class="card">
             <b>&#128190; Ekspor Cadangan &amp; Pemulihan Data (Restore dari File GitHub / Cloud / Lokal)</b>
             <p style="font-size:12.5px;color:#475569;margin:6px 0 10px">
@@ -783,7 +776,6 @@ table.rekap tr:nth-child(even){background:#f8fafc}
             </div>
           </div>
 
-          <!-- Log Aktivitas Tri-Backup -->
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center">
               <b>&#128220; Log Aktivitas Sinkronisasi &amp; Backup</b>
@@ -823,10 +815,9 @@ table.rekap tr:nth-child(even){background:#f8fafc}
     <div id="modalJawabanBody" style="margin-top:12px;font-size:13px;line-height:1.6"></div>
   </div>
 </div>
-
 <script>
 /* ============================================================================
-   CORE ENGINE LOGIC (V5.1 FIXED) - MEMBACA DATA DARI window.PORTAL_CONFIG
+   CORE ENGINE LOGIC (V5.2) - MEMBACA DATA DARI window.PORTAL_CONFIG
    ============================================================================ */
 const CFG = window.PORTAL_CONFIG || {};
 const MADRASAH = CFG.madrasah || {};
@@ -841,6 +832,12 @@ const SIMULASI_CFG = DEFAULTS.simulasi || {
   judulBanner: "MODE SIMULASI & UJI COBA PERANGKAT (AKSES TERBATAS 10 SOAL)",
   keteranganBanner: "Jadwal ujian resmi untuk mata pelajaran dan kelas ini belum disusun oleh Panitia/Admin Ujian. Sistem otomatis mengunci akses ke <b>Mode Simulasi (maksimal 10 soal acak)</b> untuk latihan."
 };
+
+/* Standar Validasi Identitas Siswa:
+   - Nama: minimal 3 karakter huruf/spasi/titik/apostrof (bukan hanya angka/simbol)
+   - Nomor Ujian / NIS: wajib angka saja (0-9), panjang 1 sampai 6 digit (bisa diubah sesuai kebutuhan madrasah) */
+const NOMOR_UJIAN_REGEX = /^[0-9]{1,6}$/;
+const KETERANGAN_STANDAR_NOMOR = "Nomor Ujian / NIS harus berupa angka saja (1–6 digit), contoh: 15 atau 001 (tanpa spasi, huruf, atau tanda baca).";
 
 const BANK_SOAL_URL = SERVER.primaryAppsScriptUrl || "";
 const GURU = CFG.daftarGuru || {};
@@ -916,6 +913,29 @@ let AUTO_SYNC_ENABLED = true;
     Object.keys(GURU).map(g => `<option value="${g}">${g}</option>`).join("");
 })();
 
+/* Fungsi Validasi Ketat Identitas Siswa */
+function validasiIdentitasSiswa(nama, noUjian){
+  const n = String(nama || "").trim();
+  const no = String(noUjian || "").trim();
+
+  if(!n && !no){
+    return { valid: false, pesan: "Pengiriman/akses ditolak: Nama Lengkap dan Nomor Ujian / NIS belum diisi! " + KETERANGAN_STANDAR_NOMOR };
+  }
+  if(!n){
+    return { valid: false, pesan: "Pengiriman/akses ditolak: Nama Lengkap siswa wajib diisi!" };
+  }
+  if(n.length < 3 || !/[a-zA-Z]{3,}/.test(n.replace(/[^a-zA-Z]/g, "aaa"))){
+    return { valid: false, pesan: "Pengiriman/akses ditolak: Nama Lengkap minimal 3 huruf dan tidak boleh hanya angka atau tanda baca!" };
+  }
+  if(!no){
+    return { valid: false, pesan: "Pengiriman/akses ditolak: Nomor Ujian / NIS wajib diisi! " + KETERANGAN_STANDAR_NOMOR };
+  }
+  if(!NOMOR_UJIAN_REGEX.test(no)){
+    return { valid: false, pesan: "Pengiriman/akses ditolak: Format Nomor Ujian / NIS tidak sesuai standar! " + KETERANGAN_STANDAR_NOMOR };
+  }
+  return { valid: true, nama: n, noUjian: no };
+}
+
 function norm(str){
   return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
@@ -983,7 +1003,6 @@ function getJadwalConfig(mapel, tingkat){
   const targetKey = getJadwalKey(mapel, tingkat);
   if(all[targetKey]) return all[targetKey];
 
-  // Fallback pencarian fleksibel jika key tersimpan memakai nama/format sedikit berbeda
   const targetNormMapel = norm(mapel);
   const targetTingkat = getTingkatKelas(tingkat);
   for(const [k, val] of Object.entries(all)){
@@ -1285,20 +1304,23 @@ function acakSoalDanOpsi(daftarSoal){
 }
 
 async function mulaiUjianSiswa(){
-  const nama = document.getElementById("sNama").value.trim();
+  const rawNama = document.getElementById("sNama").value;
+  const rawNoUjian = document.getElementById("sNoUjian").value;
   const kelasSiswa = document.getElementById("sKelas").value;
-  const noUjian = document.getElementById("sNoUjian").value.trim();
   const mapel = document.getElementById("sMapel").value;
   const tokenInput = document.getElementById("sTokenInput").value.trim().toUpperCase();
   const tingkatKelas = getTingkatKelas(kelasSiswa);
   const guruPengampu = getGuruPengampuByMapelKelas(mapel, tingkatKelas);
   const errEl = document.getElementById("sErr");
 
-  if(!nama || !noUjian){
+  const cekId = validasiIdentitasSiswa(rawNama, rawNoUjian);
+  if(!cekId.valid){
     errEl.style.display = "block";
-    errEl.innerText = "Harap isi Nama Lengkap dan Nomor Ujian / NIS terlebih dahulu!";
+    errEl.innerText = cekId.pesan;
     return;
   }
+  const nama = cekId.nama;
+  const noUjian = cekId.noUjian;
 
   const evalJadwal = cekStatusJadwalDanPercobaan();
   if(!evalJadwal.allowed){
@@ -1385,6 +1407,7 @@ async function mulaiUjianSiswa(){
       vLabel.innerHTML = `&#128274; MODE PENGAWASAN UJIAN RESMI AKTIF (Anti-Pindah Tab &amp; Anti-Salin)`;
     }
 
+    document.getElementById("sSubmitErr").style.display = "none";
     document.getElementById("sViolationBadge").innerText = `Pelanggaran Layar: 0 / ${S_META.maxPelanggaran}`;
     document.getElementById("siswaSetup").style.display = "none";
     document.getElementById("siswaResult").style.display = "none";
@@ -1524,6 +1547,23 @@ function simpanCadanganLokal(record){
 
 async function sKirimJawaban(auto, catatanSistem){
   if(S_SUBMITTING) return;
+
+  /* Validasi Wajib Nama & Standar Nomor Ujian/NIS sebelum jawaban dikirim */
+  const cekId = validasiIdentitasSiswa(
+    S_META.nama || document.getElementById("sNama").value,
+    S_META.noUjian || document.getElementById("sNoUjian").value
+  );
+  const submitErrEl = document.getElementById("sSubmitErr");
+  if(!cekId.valid){
+    submitErrEl.style.display = "block";
+    submitErrEl.innerText = cekId.pesan;
+    alert(cekId.pesan);
+    return;
+  }
+  submitErrEl.style.display = "none";
+  S_META.nama = cekId.nama;
+  S_META.noUjian = cekId.noUjian;
+
   const belumDijawab = S_JAWABAN.filter(v => v < 0).length;
   if(!auto && belumDijawab > 0){
     if(!confirm(`Masih ada ${belumDijawab} soal yang belum dijawab. Yakin ingin mengirim jawaban sekarang?`)) return;
@@ -1608,23 +1648,24 @@ async function sKirimJawaban(auto, catatanSistem){
       <p style="font-size:14px;margin:6px 0">Benar <b>${benar}</b> dari <b>${totalSoal}</b> soal &bull; Status: <b>${nilai >= S_META.kkm ? `LULUS (KKM ${S_META.kkm})` : `BELUM LULUS (KKM ${S_META.kkm})`}</b></p>
       <p style="font-size:13px;color:#334155">Nama: <b>${S_META.nama}</b> | Kelas: <b>${S_META.kelasSiswa}</b> | No Ujian: <b>${S_META.noUjian}</b> | Mapel: <b>${S_META.mapel}</b></p>
       <p style="font-size:12px;color:#475569">Catatan Pengawasan: Pelanggaran layar tercatat <b>${S_PELANGGARAN}x</b> &bull; Status Sesi: <b>Terkunci (Selesai)</b></p>
-      <p id="sStatusKirim" style="font-size:13px;font-weight:700;color:#0b6e4f">Menjalankan Tri-Backup otomatis (Drive Utama, Cloud Mirror &amp; GitHub)...</p>
+      <p id="sStatusKirim" style="font-size:13px;font-weight:700;color:#0b6e4f">Mengirim nilai ke database &amp; mencadangkan ke 3 jalur sistem...</p>
       <button type="button" class="btn2" style="max-width:260px;margin:12px auto 0" onclick="kembaliAwalSiswa()">SELESAI / UJIAN MAPEL LAIN</button>
     </div>
   `;
 
   try{
+    await fetch(S_META.url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+
     if(window.TriBackupEngine){
-      await window.TriBackupEngine.dispatchTriBackup(payload, { skipPrimary: false });
-    } else {
-      await fetch(S_META.url, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
+      window.TriBackupEngine.dispatchTriBackup(payload, { skipPrimary: true }).catch(()=>{});
     }
-    document.getElementById("sStatusKirim").innerHTML = `<span style="color:#15803d">&#10004; Nilai &amp; Rincian Jawaban Berhasil Direkap &amp; Dicadangkan ke 3 Jalur Sistem (${S_META.guruPengampu}). Silakan screenshot halaman ini sebagai bukti.</span>`;
+
+    document.getElementById("sStatusKirim").innerHTML = `<span style="color:#15803d">&#10004; Nilai &amp; Rincian Jawaban Berhasil Direkap &amp; Dicadangkan (${S_META.guruPengampu}). Silakan screenshot halaman ini sebagai bukti.</span>`;
   }catch(e){
     document.getElementById("sStatusKirim").innerHTML = `<span style="color:#dc2626">Gagal kirim otomatis ke jaringan. Data tersimpan di memori perangkat. Screenshot layar ini dan kirim ke WA ${S_META.guruPengampu}.</span>`;
   }
@@ -1781,7 +1822,7 @@ function switchGuruTab(tab){
   }
 }
 
-/* ==================== PENGATURAN JADWAL UJIAN ADMIN (FIXED) ==================== */
+/* ==================== PENGATURAN JADWAL UJIAN ADMIN ==================== */
 function toLocalDatetimeValue(dateObj){
   const pad = n => String(n).padStart(2, "0");
   return `${dateObj.getFullYear()}-${pad(dateObj.getMonth()+1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
@@ -2115,7 +2156,7 @@ function buat(){
   let kelasOpt = kelasSiswaFiltered.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
   let soalJson = JSON.stringify(soalArr).replace(/<\/script>/gi, "<\\/script>");
 
-  let html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>UAS ${mapel} Kelas ${kelas} ${sekolah}</title><style>*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f0f2f5;padding:12px}.box{max-width:760px;margin:auto;background:#fff;border-radius:14px;overflow:hidden}.top{background:#0b6e4f;color:#fff;text-align:center;padding:16px}.kop{display:flex;align-items:center;gap:10px;padding:12px}.kop img{width:70px;height:70px;object-fit:contain}.kop>div{flex:1;text-align:center}.kop .t{font-weight:900;font-size:16px}.body{padding:16px}label{display:block;font-weight:800;margin-top:12px}input,select{width:100%;padding:11px;border:1.5px solid #d1d5db;border-radius:10px;margin-top:5px}.soal{border:1px solid #ddd;border-radius:10px;padding:12px;margin-top:12px;user-select:none}.soal img{max-width:100%;border-radius:10px;margin:8px 0;pointer-events:none}.opt{display:flex;gap:8px;margin:8px 0;background:#fff;border:1px solid #ddd;padding:11px;border-radius:10px;cursor:pointer}.opt input{width:18px;height:18px}.btn{width:100%;background:#15803d;color:#fff;border:0;padding:15px;font-size:16px;font-weight:800;border-radius:12px;cursor:pointer;margin-top:16px}.btn:disabled{opacity:.45;cursor:not-allowed}.info{background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:10px;font-size:13px;line-height:1.6}.alert-box{background:#fff1f2;border:2px solid #f43f5e;color:#881337;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;font-weight:700;display:none}.footer{margin-top:20px;border-top:1px dashed #ccc;padding-top:12px;display:flex;justify-content:space-between;text-align:center;font-size:12.5px}.footer b{display:block;margin-top:40px}.nav-box{position:sticky;top:8px;z-index:20;background:#fff;border:2px solid #0b6e4f;border-radius:14px;padding:12px;margin:14px 0}.nav-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.nav-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.nav-btn{width:38px;height:38px;border:1.5px solid #d1d5db;background:#f8fafc;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer}.nav-btn.sudah{background:#dcfce7;border-color:#16a34a;color:#166534}.nav-btn.belum{background:#fff}.nav-btn.aktif{background:#0b6e4f;color:#fff;border-color:#0b6e4f;transform:scale(1.08)}.nav-btn.ragu{background:#fef08a;border-color:#eab308}.progress{height:10px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin-top:10px}.progress div{height:100%;background:#16a34a}.nav-ctrl{display:flex;gap:8px;margin-top:12px}.nav-ctrl button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:800;cursor:pointer}.btn-prev{background:#e2e8f0}.btn-next{background:#0b6e4f;color:#fff}.btn-ragu{background:#facc15}.legend{font-size:11px;color:#666;margin-top:8px}</style></head><body><div class="box"><div class="top"><h1>${MADRASAH.judulUjian || "UJIAN AKHIR SEMESTER GAZAL"}</h1><h2>TAHUN PELAJARAN ${tahun} &nbsp; ${sekolah}</h2><p>Mapel: ${mapel} &nbsp; Kelas: ${kelas} &nbsp; Guru: ${guru} &nbsp; KKM: ${kkm}</p></div><div class="kop"><img src="${LOGO.kemenag}"><div><div class="t">${MADRASAH.yayasan || "YAYASAN PENDIDIKAN NURUL YAQIN"}</div><div style="font-size:12px;font-weight:800;color:#0b6e4f;letter-spacing:1px">${MADRASAH.judulUjianSingkat || "UAS MTs"} &nbsp; ${tahun}</div><div style="font-size:11px;color:#666">${MADRASAH.alamatSingkat || ""}</div></div><img src="${LOGO.sekolah}"></div><div class="body"><div class="info"><b>Keamanan Berlapis &amp; Tri-Backup Aktif:</b> Isi Nama, Kelas, No Ujian. Setiap NIS hanya 1x akses, opsi jawaban diacak, pindah tab maksimal ${jadwalMapel.maxPelanggaran || 3}x, dan nilai otomatis dicadangkan ke 3 jalur sistem.</div><div id="notifJadwal" class="alert-box"></div><label>Nama Lengkap *</label><input id="nama" placeholder="Contoh: Ahmad Fauzi"><label>Kelas *</label><select id="kelasSiswa">${kelasOpt}</select><label>No Ujian / NIS *</label><input id="noUjian" placeholder="Contoh: 15">${jadwalMapel.token ? '<label>Token / PIN Sesi *</label><input id="tokenSesi" placeholder="Masukkan token dari pengawas" style="text-transform:uppercase;font-weight:800">' : ''}<div id="timer" style="position:sticky;top:8px;z-index:10;background:#dc2626;color:#fff;text-align:center;padding:12px;font-weight:800;border-radius:10px;margin:16px 0">Sisa Waktu: ${jadwalMapel.durasi || 60}:00</div><div class="nav-box"><div class="nav-top"><b>Navigasi Soal</b><span id="progressText" style="font-size:13px;font-weight:700">0 / ${soalArr.length} dijawab</span></div><div class="progress"><div id="progressBar" style="width:0%"></div></div><div class="nav-grid" id="navGrid"></div><div class="legend">Hijau = Sudah Dijawab &nbsp; Putih = Belum &nbsp; Kuning = Ragu-ragu &nbsp; Hijau Tua = Soal Aktif</div></div><div id="soalBox"></div><div class="nav-ctrl"><button class="btn-prev" onclick="prevSoal()">Sebelumnya</button><button class="btn-ragu" onclick="tandaiRagu()">Ragu-ragu</button><button class="btn-next" onclick="nextSoal()">Berikutnya</button></div><button class="btn" id="btnKirim" onclick="kirim(false)">KIRIM JAWABAN & LIHAT NILAI</button><div id="hasil" style="display:none;margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:12px;padding:16px;text-align:center"></div><div class="footer"><div>${MADRASAH.kotaTtd || "Tanjung Batu"}, ${MADRASAH.bulanTahunTtd || "November 2026"}<br>Guru Mata Pelajaran<br><b>${guru}</b></div><div>Kepala Madrasah<br><br><b>${kepala}</b></div></div></div></div><script>const RAW_SOAL=${soalJson};const JADWAL=${jadwalJson};const ENDPOINTS=${backupUrlsJson};const META={mapel:"${mapel}",kelas:"${kelas}",guru:"${guru}",kepala:"${kepala}",kkm:${kkm},url:"${url}",sekolah:"${sekolah}"};const SOAL=RAW_SOAL.map(s=>{let arr=s.o.map((t,i)=>({t,b:i===s.k}));for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return{q:s.q,o:arr.map(x=>x.t),k:arr.findIndex(x=>x.b),gambar:s.gambar};});let current=0;let ragu=new Set();let JAWABAN=new Array(SOAL.length).fill(-1);let sisa=(JADWAL.durasi||60)*60;let pelanggaran=0;let selesai=false;function cekJadwal(){const n=Date.now();const box=document.getElementById('notifJadwal');const btn=document.getElementById('btnKirim');if(JADWAL.status==='TUTUP'){box.style.display='block';box.innerText=JADWAL.pesan||'Portal ujian ditutup sementara oleh guru.';btn.disabled=true;return false;}if(JADWAL.status==='TERJADWAL'){if(JADWAL.mulai&&n<new Date(JADWAL.mulai).getTime()){box.style.display='block';box.innerText='Portal ujian belum dibuka. Jadwal mulai: '+new Date(JADWAL.mulai).toLocaleString('id-ID');btn.disabled=true;return false;}if(JADWAL.selesai&&n>new Date(JADWAL.selesai).getTime()){box.style.display='block';box.innerText='Waktu akses portal ujian telah berakhir pada '+new Date(JADWAL.selesai).toLocaleString('id-ID');btn.disabled=true;return false;}}return true;}cekJadwal();document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden&&!selesai){pelanggaran++;const maxP=JADWAL.maxPelanggaran||3;if(pelanggaran>=maxP){alert('Pelanggaran layar ('+pelanggaran+'/'+maxP+'). Jawaban dikirim otomatis!');kirim(true);}else{alert('Peringatan ('+pelanggaran+'/'+maxP+'): Dilarang berpindah tab saat ujian!');}}});let timerInt=setInterval(()=>{if(selesai)return;sisa--;let m=Math.floor(sisa/60),d=sisa%60;let el=document.getElementById('timer');if(el)el.innerText='Sisa Waktu: '+m+':'+(d<10?'0':'')+d;if(sisa<=0){clearInterval(timerInt);kirim(true);}},1000);function buildNav(){document.getElementById('navGrid').innerHTML=SOAL.map((s,i)=>'<button class="nav-btn" id="nav'+i+'" onclick="goSoal('+i+')">'+(i+1)+'</button>').join('');}function pilihJawaban(idx,val){JAWABAN[idx]=val;updateNav();}function updateNav(){let dijawab=0;SOAL.forEach((s,i)=>{let btn=document.getElementById('nav'+i);if(!btn)return;btn.classList.remove('sudah','belum','aktif','ragu');if(i===current)btn.classList.add('aktif');else if(ragu.has(i))btn.classList.add('ragu');else if(JAWABAN[i]>=0)btn.classList.add('sudah');else btn.classList.add('belum');if(JAWABAN[i]>=0)dijawab++;});document.getElementById('progressText').innerText=dijawab+' / '+SOAL.length+' dijawab';document.getElementById('progressBar').style.width=(dijawab/SOAL.length*100)+'%';}function renderSoal(){let s=SOAL[current];let h='<div class="soal"><b>'+(current+1)+'. '+s.q+'</b> <span style="font-size:12px;color:#666">(Soal '+(current+1)+' dari '+SOAL.length+')</span><br>';if(s.gambar)h+='<img src="'+s.gambar+'">';s.o.forEach((o,j)=>{let chk=JAWABAN[current]===j?'checked':'';h+='<label class="opt"><input type="radio" name="q'+current+'" value="'+j+'" '+chk+' onchange="pilihJawaban('+current+','+j+')"> '+String.fromCharCode(65+j)+'. '+o+'</label>';});h+='</div>';document.getElementById('soalBox').innerHTML=h;updateNav();}function goSoal(i){current=i;renderSoal();}function nextSoal(){if(current<SOAL.length-1){current++;renderSoal();}}function prevSoal(){if(current>0){current--;renderSoal();}}function tandaiRagu(){if(ragu.has(current))ragu.delete(current);else ragu.add(current);updateNav();}buildNav();renderSoal();async function kirim(auto){if(selesai)return;if(!cekJadwal()&&!auto)return;let nama=document.getElementById('nama').value.trim()||(auto?'Siswa Tanpa Nama':'');let kelasS=document.getElementById('kelasSiswa').value;let noU=document.getElementById('noUjian').value.trim()||(auto?'-':'');if(!auto&&(!nama||!noU)){alert('Isi Nama dan No Ujian dulu!');return;}if(!auto&&JADWAL.token){let tk=(document.getElementById('tokenSesi').value||'').trim().toUpperCase();if(tk!==JADWAL.token){alert('Token sesi tidak sesuai!');return;}}const lockKey='LOCK_'+META.mapel+'_'+META.kelas+'_'+noU;if(!auto&&localStorage.getItem(lockKey)){alert('NIS ini sudah mengerjakan ujian ini!');return;}selesai=true;localStorage.setItem(lockKey,'1');document.getElementById('btnKirim').disabled=true;let benar=0;let detail=[];SOAL.forEach((s,i)=>{let ok=JAWABAN[i]===s.k;if(ok)benar++;detail.push((i+1)+':'+(JAWABAN[i]<0?'-':String.fromCharCode(65+JAWABAN[i]))+(ok?'✓':'✗'));});let totalSoal=SOAL.length;let salah=Math.max(0,totalSoal-benar);let nilai=Math.round(benar/totalSoal*100);let h=document.getElementById('hasil');h.style.display='block';h.innerHTML='<h2>Nilai Kamu: '+nilai+'</h2><p>Benar '+benar+' dari '+totalSoal+' soal &nbsp; '+(nilai>=META.kkm?'LULUS':'BELUM LULUS')+' &nbsp; KKM '+META.kkm+'</p><p>Nama: '+nama+' | Kelas: '+kelasS+' | Mapel: '+META.mapel+'</p><p>Menyimpan &amp; merekap jawaban otomatis ke 3 jalur cadangan...</p>';const bodyObj={action:'simpanNilai',nama:nama,kelas:kelasS,nis:noU,mapel:META.mapel,kelasDasar:META.kelas,nilai:nilai,benar:benar,salah:salah,totalSoal:totalSoal,kkm:META.kkm,jawaban:detail.join(', '),pelanggaran:pelanggaran,waktu:new Date().toLocaleString('id-ID'),ujian:META.mapel+' Kelas '+META.kelas,guru:META.guru};try{const reqs=[fetch(ENDPOINTS.primary,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(bodyObj)})];if(ENDPOINTS.mirror)reqs.push(fetch(ENDPOINTS.mirror,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'mirrorBackupNilai'}))}));if(ENDPOINTS.github)reqs.push(fetch(ENDPOINTS.github,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'githubCommitBackup'}))}));await Promise.all(reqs);h.innerHTML+='<p style="color:green"><b>&#10004; Nilai Berhasil Direkap &amp; Dicadangkan ('+META.guru+')</b><br>Silakan screenshot nilai ini.</p>';}catch(e){h.innerHTML+='<p style="color:red">Gagal kirim otomatis. Screenshot nilai ini dan kirim ke WA Guru.</p>';}clearInterval(timerInt);window.scrollTo({top:0,behavior:'smooth'});}<\/script></body></html>`;
+  let html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>UAS ${mapel} Kelas ${kelas} ${sekolah}</title><style>*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f0f2f5;padding:12px}.box{max-width:760px;margin:auto;background:#fff;border-radius:14px;overflow:hidden}.top{background:#0b6e4f;color:#fff;text-align:center;padding:16px}.kop{display:flex;align-items:center;gap:10px;padding:12px}.kop img{width:70px;height:70px;object-fit:contain}.kop>div{flex:1;text-align:center}.kop .t{font-weight:900;font-size:16px}.body{padding:16px}label{display:block;font-weight:800;margin-top:12px}input,select{width:100%;padding:11px;border:1.5px solid #d1d5db;border-radius:10px;margin-top:5px}.soal{border:1px solid #ddd;border-radius:10px;padding:12px;margin-top:12px;user-select:none}.soal img{max-width:100%;border-radius:10px;margin:8px 0;pointer-events:none}.opt{display:flex;gap:8px;margin:8px 0;background:#fff;border:1px solid #ddd;padding:11px;border-radius:10px;cursor:pointer}.opt input{width:18px;height:18px}.btn{width:100%;background:#15803d;color:#fff;border:0;padding:15px;font-size:16px;font-weight:800;border-radius:12px;cursor:pointer;margin-top:16px}.btn:disabled{opacity:.45;cursor:not-allowed}.info{background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:10px;font-size:13px;line-height:1.6}.alert-box{background:#fff1f2;border:2px solid #f43f5e;color:#881337;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;font-weight:700;display:none}.footer{margin-top:20px;border-top:1px dashed #ccc;padding-top:12px;display:flex;justify-content:space-between;text-align:center;font-size:12.5px}.footer b{display:block;margin-top:40px}.nav-box{position:sticky;top:8px;z-index:20;background:#fff;border:2px solid #0b6e4f;border-radius:14px;padding:12px;margin:14px 0}.nav-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.nav-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.nav-btn{width:38px;height:38px;border:1.5px solid #d1d5db;background:#f8fafc;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer}.nav-btn.sudah{background:#dcfce7;border-color:#16a34a;color:#166534}.nav-btn.belum{background:#fff}.nav-btn.aktif{background:#0b6e4f;color:#fff;border-color:#0b6e4f;transform:scale(1.08)}.nav-btn.ragu{background:#fef08a;border-color:#eab308}.progress{height:10px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin-top:10px}.progress div{height:100%;background:#16a34a}.nav-ctrl{display:flex;gap:8px;margin-top:12px}.nav-ctrl button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:800;cursor:pointer}.btn-prev{background:#e2e8f0}.btn-next{background:#0b6e4f;color:#fff}.btn-ragu{background:#facc15}.legend{font-size:11px;color:#666;margin-top:8px}</style></head><body><div class="box"><div class="top"><h1>${MADRASAH.judulUjian || "UJIAN AKHIR SEMESTER GAZAL"}</h1><h2>TAHUN PELAJARAN ${tahun} &nbsp; ${sekolah}</h2><p>Mapel: ${mapel} &nbsp; Kelas: ${kelas} &nbsp; Guru: ${guru} &nbsp; KKM: ${kkm}</p></div><div class="kop"><img src="${LOGO.kemenag}"><div><div class="t">${MADRASAH.yayasan || "YAYASAN PENDIDIKAN NURUL YAQIN"}</div><div style="font-size:12px;font-weight:800;color:#0b6e4f;letter-spacing:1px">${MADRASAH.judulUjianSingkat || "UAS MTs"} &nbsp; ${tahun}</div><div style="font-size:11px;color:#666">${MADRASAH.alamatSingkat || ""}</div></div><img src="${LOGO.sekolah}"></div><div class="body"><div class="info"><b>Keamanan Berlapis &amp; Tri-Backup Aktif:</b> Isi Nama, Kelas, No Ujian (angka 1–6 digit). Setiap NIS hanya 1x akses, opsi jawaban diacak, pindah tab maksimal ${jadwalMapel.maxPelanggaran || 3}x, dan nilai otomatis dicadangkan.</div><div id="notifJadwal" class="alert-box"></div><label>Nama Lengkap *</label><input id="nama" placeholder="Contoh: Ahmad Fauzi"><label>Kelas *</label><select id="kelasSiswa">${kelasOpt}</select><label>No Ujian / NIS * (Angka 1–6 digit)</label><input id="noUjian" placeholder="Contoh: 15">${jadwalMapel.token ? '<label>Token / PIN Sesi *</label><input id="tokenSesi" placeholder="Masukkan token dari pengawas" style="text-transform:uppercase;font-weight:800">' : ''}<div id="timer" style="position:sticky;top:8px;z-index:10;background:#dc2626;color:#fff;text-align:center;padding:12px;font-weight:800;border-radius:10px;margin:16px 0">Sisa Waktu: ${jadwalMapel.durasi || 60}:00</div><div class="nav-box"><div class="nav-top"><b>Navigasi Soal</b><span id="progressText" style="font-size:13px;font-weight:700">0 / ${soalArr.length} dijawab</span></div><div class="progress"><div id="progressBar" style="width:0%"></div></div><div class="nav-grid" id="navGrid"></div><div class="legend">Hijau = Sudah Dijawab &nbsp; Putih = Belum &nbsp; Kuning = Ragu-ragu &nbsp; Hijau Tua = Soal Aktif</div></div><div id="soalBox"></div><div class="nav-ctrl"><button class="btn-prev" onclick="prevSoal()">Sebelumnya</button><button class="btn-ragu" onclick="tandaiRagu()">Ragu-ragu</button><button class="btn-next" onclick="nextSoal()">Berikutnya</button></div><button class="btn" id="btnKirim" onclick="kirim(false)">KIRIM JAWABAN & LIHAT NILAI</button><div id="hasil" style="display:none;margin-top:16px;background:#ecfdf5;border:2px solid #10b981;border-radius:12px;padding:16px;text-align:center"></div><div class="footer"><div>${MADRASAH.kotaTtd || "Tanjung Batu"}, ${MADRASAH.bulanTahunTtd || "November 2026"}<br>Guru Mata Pelajaran<br><b>${guru}</b></div><div>Kepala Madrasah<br><br><b>${kepala}</b></div></div></div></div><script>const RAW_SOAL=${soalJson};const JADWAL=${jadwalJson};const ENDPOINTS=${backupUrlsJson};const META={mapel:"${mapel}",kelas:"${kelas}",guru:"${guru}",kepala:"${kepala}",kkm:${kkm},url:"${url}",sekolah:"${sekolah}"};const SOAL=RAW_SOAL.map(s=>{let arr=s.o.map((t,i)=>({t,b:i===s.k}));for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return{q:s.q,o:arr.map(x=>x.t),k:arr.findIndex(x=>x.b),gambar:s.gambar};});let current=0;let ragu=new Set();let JAWABAN=new Array(SOAL.length).fill(-1);let sisa=(JADWAL.durasi||60)*60;let pelanggaran=0;let selesai=false;function cekJadwal(){const n=Date.now();const box=document.getElementById('notifJadwal');const btn=document.getElementById('btnKirim');if(JADWAL.status==='TUTUP'){box.style.display='block';box.innerText=JADWAL.pesan||'Portal ujian ditutup sementara oleh guru.';btn.disabled=true;return false;}if(JADWAL.status==='TERJADWAL'){if(JADWAL.mulai&&n<new Date(JADWAL.mulai).getTime()){box.style.display='block';box.innerText='Portal ujian belum dibuka. Jadwal mulai: '+new Date(JADWAL.mulai).toLocaleString('id-ID');btn.disabled=true;return false;}if(JADWAL.selesai&&n>new Date(JADWAL.selesai).getTime()){box.style.display='block';box.innerText='Waktu akses portal ujian telah berakhir pada '+new Date(JADWAL.selesai).toLocaleString('id-ID');btn.disabled=true;return false;}}return true;}cekJadwal();document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden&&!selesai){pelanggaran++;const maxP=JADWAL.maxPelanggaran||3;if(pelanggaran>=maxP){alert('Pelanggaran layar ('+pelanggaran+'/'+maxP+'). Jawaban dikirim otomatis!');kirim(true);}else{alert('Peringatan ('+pelanggaran+'/'+maxP+'): Dilarang berpindah tab saat ujian!');}}});let timerInt=setInterval(()=>{if(selesai)return;sisa--;let m=Math.floor(sisa/60),d=sisa%60;let el=document.getElementById('timer');if(el)el.innerText='Sisa Waktu: '+m+':'+(d<10?'0':'')+d;if(sisa<=0){clearInterval(timerInt);kirim(true);}},1000);function buildNav(){document.getElementById('navGrid').innerHTML=SOAL.map((s,i)=>'<button class="nav-btn" id="nav'+i+'" onclick="goSoal('+i+')">'+(i+1)+'</button>').join('');}function pilihJawaban(idx,val){JAWABAN[idx]=val;updateNav();}function updateNav(){let dijawab=0;SOAL.forEach((s,i)=>{let btn=document.getElementById('nav'+i);if(!btn)return;btn.classList.remove('sudah','belum','aktif','ragu');if(i===current)btn.classList.add('aktif');else if(ragu.has(i))btn.classList.add('ragu');else if(JAWABAN[i]>=0)btn.classList.add('sudah');else btn.classList.add('belum');if(JAWABAN[i]>=0)dijawab++;});document.getElementById('progressText').innerText=dijawab+' / '+SOAL.length+' dijawab';document.getElementById('progressBar').style.width=(dijawab/SOAL.length*100)+'%';}function renderSoal(){let s=SOAL[current];let h='<div class="soal"><b>'+(current+1)+'. '+s.q+'</b> <span style="font-size:12px;color:#666">(Soal '+(current+1)+' dari '+SOAL.length+')</span><br>';if(s.gambar)h+='<img src="'+s.gambar+'">';s.o.forEach((o,j)=>{let chk=JAWABAN[current]===j?'checked':'';h+='<label class="opt"><input type="radio" name="q'+current+'" value="'+j+'" '+chk+' onchange="pilihJawaban('+current+','+j+')"> '+String.fromCharCode(65+j)+'. '+o+'</label>';});h+='</div>';document.getElementById('soalBox').innerHTML=h;updateNav();}function goSoal(i){current=i;renderSoal();}function nextSoal(){if(current<SOAL.length-1){current++;renderSoal();}}function prevSoal(){if(current>0){current--;renderSoal();}}function tandaiRagu(){if(ragu.has(current))ragu.delete(current);else ragu.add(current);updateNav();}buildNav();renderSoal();async function kirim(auto){if(selesai)return;if(!cekJadwal()&&!auto)return;let nama=document.getElementById('nama').value.trim();let kelasS=document.getElementById('kelasSiswa').value;let noU=document.getElementById('noUjian').value.trim();if(nama.length<3||!/^[0-9]{1,6}$/.test(noU)){alert('Nama wajib diisi (minimal 3 huruf) dan No Ujian / NIS wajib berupa angka 1–6 digit!');return;}if(!auto&&JADWAL.token){let tk=(document.getElementById('tokenSesi').value||'').trim().toUpperCase();if(tk!==JADWAL.token){alert('Token sesi tidak sesuai!');return;}}const lockKey='LOCK_'+META.mapel+'_'+META.kelas+'_'+noU;if(!auto&&localStorage.getItem(lockKey)){alert('NIS ini sudah mengerjakan ujian ini!');return;}selesai=true;localStorage.setItem(lockKey,'1');document.getElementById('btnKirim').disabled=true;let benar=0;let detail=[];SOAL.forEach((s,i)=>{let ok=JAWABAN[i]===s.k;if(ok)benar++;detail.push((i+1)+':'+(JAWABAN[i]<0?'-':String.fromCharCode(65+JAWABAN[i]))+(ok?'✓':'✗'));});let totalSoal=SOAL.length;let salah=Math.max(0,totalSoal-benar);let nilai=Math.round(benar/totalSoal*100);let h=document.getElementById('hasil');h.style.display='block';h.innerHTML='<h2>Nilai Kamu: '+nilai+'</h2><p>Benar '+benar+' dari '+totalSoal+' soal &nbsp; '+(nilai>=META.kkm?'LULUS':'BELUM LULUS')+' &nbsp; KKM '+META.kkm+'</p><p>Nama: '+nama+' | Kelas: '+kelasS+' | Mapel: '+META.mapel+'</p><p>Menyimpan &amp; merekap jawaban otomatis...</p>';const bodyObj={action:'simpanNilai',nama:nama,kelas:kelasS,nis:noU,mapel:META.mapel,kelasDasar:META.kelas,nilai:nilai,benar:benar,salah:salah,totalSoal:totalSoal,kkm:META.kkm,jawaban:detail.join(', '),pelanggaran:pelanggaran,waktu:new Date().toLocaleString('id-ID'),ujian:META.mapel+' Kelas '+META.kelas,guru:META.guru};try{const reqs=[fetch(ENDPOINTS.primary,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(bodyObj)})];if(ENDPOINTS.mirror)reqs.push(fetch(ENDPOINTS.mirror,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'mirrorBackupNilai'}))}));if(ENDPOINTS.github)reqs.push(fetch(ENDPOINTS.github,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},bodyObj,{action:'githubCommitBackup'}))}));await Promise.all(reqs);h.innerHTML+='<p style="color:green"><b>&#10004; Nilai Berhasil Direkap &amp; Dicadangkan ('+META.guru+')</b><br>Silakan screenshot nilai ini.</p>';}catch(e){h.innerHTML+='<p style="color:red">Gagal kirim otomatis. Screenshot nilai ini dan kirim ke WA Guru.</p>';}clearInterval(timerInt);window.scrollTo({top:0,behavior:'smooth'});}<\/script></body></html>`;
 
   let blob = new Blob([html], { type: "text/html" });
   let a = document.createElement("a");
@@ -2618,14 +2659,12 @@ function exportExcelKop(){
 switchMode("siswa");
 
 async function sinkronJadwalDariServer() {
-  if (!BANK_SOAL_URL) return;
+  if (!BANK_SOAL_URL || S_EXAM_ACTIVE) return;
   try {
     const res = await fetch(`${BANK_SOAL_URL}?action=getJadwal&_t=${Date.now()}`);
     const data = await res.json();
-    if (data && data.jadwal && typeof data.jadwal === "object" && !Array.isArray(data.jadwal) && Object.keys(data.jadwal).length > 0) {
-      const lokal = getAllJadwal();
-      const gabungan = Object.assign({}, lokal, data.jadwal);
-      saveAllJadwal(gabungan);
+    if (data && data.jadwal && typeof data.jadwal === "object" && !Array.isArray(data.jadwal)) {
+      saveAllJadwal(data.jadwal);
       cekStatusJadwalDanPercobaan();
       if (GURU_AKTIF && GURU[GURU_AKTIF] && GURU[GURU_AKTIF].isAdmin) {
         renderDaftarJadwalGuru();
@@ -2635,6 +2674,7 @@ async function sinkronJadwalDariServer() {
 }
 
 sinkronJadwalDariServer();
+setInterval(sinkronJadwalDariServer, 15000);
 </script>
 </body>
 </html>
