@@ -48,7 +48,7 @@ window.PORTAL_CONFIG = {
   // 3. KONEKSI SERVER & JALUR 3-WAY BACKUP OTOMATIS (DRIVE, CLOUD, GITHUB)
   server: {
     // Jalur 1: URL Google Apps Script Utama (Bank Soal + Rekap Nilai Utama)
-    primaryAppsScriptUrl: "https://script.google.com/macros/s/AKfycbxde6YSeHz66scWZ1oDMlILkFPedUAQcUktpR2f85X5cEkP2WD_lWlqVNXucpYLfYWK/exec",
+    primaryAppsScriptUrl: "https://script.google.com/macros/s/AKfycbyzSkyRZNjVmyR7u6iDSFryRqX0K5fB1oOaP2Uy7lDQw4DXXTKP4k9I5Jo9luu_Ef60/exec",
 
     // Jalur 2: URL Google Drive Cadangan / Cloud Mirror (Opsional)
     secondaryDriveMirrorUrl: "",
